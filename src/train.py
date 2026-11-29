@@ -33,6 +33,12 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import v2
 
+# EfficientNet
+from torchvision.models import (
+    efficientnet_b0,
+    EfficientNet_B0_Weights
+)
+
 from src.prepare import LABELS, NUM_CLASSES
 
 # Defaults for every config key; an experiment YAML only needs to override what differs.
@@ -292,9 +298,25 @@ class MajorityClassifier(nn.Module):
 def build_model(name: str) -> nn.Module:
     if name == "majority":
         return MajorityClassifier(NUM_CLASSES)
+
     if name == "simple_cnn":
         return SimpleCNN(NUM_CLASSES)
-    raise ValueError(f"model '{name}' is not implemented yet (resnet18 / efficientnet_b0 come with E3)")
+
+    # EfficientNet
+    if name == "efficientnet_b0":
+        model = efficientnet_b0(
+            weights=EfficientNet_B0_Weights.DEFAULT
+        )
+
+        in_features = model.classifier[1].in_features
+
+        model.classifier[1] = nn.Linear(
+            in_features, NUM_CLASSES
+        )
+
+        return model
+
+    raise ValueError(f"model '{name}' is not implemented yet")
 
 
 # =========================================================================== #
