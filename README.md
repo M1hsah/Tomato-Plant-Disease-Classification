@@ -38,29 +38,38 @@ python -m ipykernel install --user --name tomato --display-name "Python (tomato)
 
 ## 2. Download the data
 
-Only the tomato images are downloaded (sparse checkout), about 1 GB in total.
-`data/` is gitignored; never commit images or checkpoints.
+Only tomato images are kept for training/evaluation. PlantVillage uses sparse
+checkout; the PlantDoc helper also caches its full upstream ZIP (about 939 MiB),
+so allow a few GB of local disk space. `data/` is gitignored; never commit images
+or checkpoints.
 
 ```bash
-mkdir -p data/raw
-cd data/raw
+python -c "from pathlib import Path; Path('data/raw').mkdir(parents=True, exist_ok=True)"
+git clone --filter=blob:none --sparse https://github.com/spMohanty/PlantVillage-Dataset.git data/raw/plantvillage
+git -C data/raw/plantvillage sparse-checkout set --no-cone '/raw/color/Tomato___*' '/leaf_grouping/filtered_leafmaps/Tomato___*'
 
-git clone --filter=blob:none --sparse https://github.com/spMohanty/PlantVillage-Dataset.git plantvillage
-cd plantvillage
-git sparse-checkout set --no-cone '/raw/color/Tomato___*' '/leaf_grouping/filtered_leafmaps/Tomato___*'
-cd ..
-
-git clone --filter=blob:none --sparse https://github.com/pratikkayal/PlantDoc-Dataset.git plantdoc
-cd plantdoc
-git sparse-checkout set --no-cone '/train/Tomato*' '/test/Tomato*'
-cd ../../..
+python -m src.download_plantdoc
 ```
+
+The PlantDoc helper downloads the official ZIP archive, caches it under
+`data/raw/.downloads/`, and extracts only tomato images. Some original filenames
+contain `?`, which Windows cannot store. The helper encodes invalid characters
+(for example `?` becomes `%3F`); the image loader resolves these aliases while
+keeping the original manifest's paths, labels, groups and splits unchanged.
+It refuses to overwrite images with different contents or extract filename
+collisions. Use `--ref <commit>` to pin an upstream revision, or
+`--archive <file.zip>` to extract an existing archive offline.
 
 Dataset sources: [PlantVillage](https://github.com/spMohanty/PlantVillage-Dataset)
 (Hughes & Salathé, 2015) and [PlantDoc](https://github.com/pratikkayal/PlantDoc-Dataset)
 (Singh et al., 2020).
 
 ## 3. Build the manifest (once)
+
+If the team already has a manifest from the Simple CNN experiments, copy that
+file to `data/manifest.csv` and skip preparation. The original manifest works
+with the portable PlantDoc filenames above. Only create a new manifest when no
+existing experimental split needs to be preserved:
 
 ```bash
 python -m src.prepare --data-dir data/raw --out data/manifest.csv
@@ -94,6 +103,72 @@ Training uses PlantVillage only; the best epoch is picked on PlantVillage val.
 Each run is then evaluated on PlantVillage test and on the PlantDoc field images.
 Results go to `outputs/results.csv` (one row per run and eval set) and
 `outputs/runs/<run_name>/` (config, training history, metrics, confusion matrices).
+
+### ResNet18 fine-tuning (E3)
+
+ResNet18 uses ImageNet-pretrained weights and an 8-class head (11,180,616 total
+parameters). Its model construction and two-stage training live in
+`src/resnet18.py`. `src/training.py` holds the shared epoch, prediction, loss and
+macro-F1 functions; `src/train.py` remains the CLI, data-loading and evaluation
+entry point for all models. ResNet18 uses the same manifest, class order,
+preprocessing and evaluation code as Simple CNN.
+
+```bash
+python -m src.train --config configs/E3_resnet18_none.yaml --debug
+python -m src.train --config configs/E3_resnet18_none.yaml --overfit
+
+python -m src.train --config configs/E3_resnet18_none.yaml --seed 0
+python -m src.train --config configs/E3_resnet18_standard.yaml --seed 0
+
+python -m src.train --evaluate outputs/runs/E3_resnet18_aug-none_cap-250_s0
+```
+
+Both configs default to seed 0 and a cap of 250 training images per class, sampled
+with the same whole-leaf-group rule as E1/E2. Add seeds to `seeds` and omit `--seed`
+to run several seeds. The two configs differ only in training augmentation.
+
+- Epochs 1-3: train only the new head at `lr: 0.001`; freeze the backbone's
+  parameters and BatchNorm running statistics.
+- Epochs 4-20: unfreeze all layers; use `backbone_lr: 0.0001` for the backbone
+  and `lr: 0.001` for the head, with cosine decay over the remaining epochs.
+  The head's AdamW optimizer state is retained at the transition.
+- Select the best checkpoint across both stages using PlantVillage validation
+  macro-F1. Early stopping starts after unfreezing, with patience 4. PlantDoc
+  is never used for fine-tuning, early stopping or model selection.
+
+`epochs` includes `warmup_epochs`. A debug run is just one head-only epoch; it
+writes diagnostic files under `debug_...` but never adds rows to `results.csv`.
+`--overfit` is a separate sanity check: it trains all layers on the same fixed
+32-image batch and does not run the two-stage schedule. Neither check measures
+generalization. `history.csv` records the stage, head LR and backbone LR (zero
+while frozen), along with the existing training/validation columns.
+
+The first training/overfit run downloads about 45 MB of ImageNet weights into
+torchvision's cache; a failed download raises an error instead of silently
+training from scratch. Re-evaluating a saved checkpoint needs no weight download.
+For offline smoke tests only, a separate config can set `pretrained: false`;
+keep `pretrained: true` for the actual E3 experiments.
+
+Local CUDA training is supported (including an RTX 4060 with 8 GB); mixed
+precision is enabled automatically on CUDA. Start with batch size 32 and reduce
+it to 16 if other GPU workloads leave too little memory. On Windows, use
+`num_workers: 0` if worker processes stall. CPU/MPS are also supported.
+
+After training, each run is evaluated on PlantVillage test, all deduplicated
+PlantDoc field images, and the PlantDoc official test subset. The existing
+`results.ipynb` picks up these runs without a separate ResNet18 evaluation step.
+Comparisons with E1/E2 measure the pretrained fine-tuning approach as well as
+the architecture, since Simple CNN was trained from scratch.
+
+### Code checks (no dataset or network required)
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+These checks use synthetic images and randomly initialized ResNet18 weights to
+verify stage switching, checkpoint loading, shared evaluation and baseline
+compatibility. They do not establish classification accuracy on real leaves.
 
 ## 5. View results
 

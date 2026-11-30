@@ -28,12 +28,14 @@ import torch
 import yaml
 from PIL import Image
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
-from sklearn.utils.class_weight import compute_class_weight
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import v2
 
+from src.data_paths import resolve_image_path
 from src.prepare import LABELS, NUM_CLASSES
+from src.resnet18 import build_resnet18, fit_resnet18
+from src.training import macro_f1, make_criterion, predict, train_one_epoch
 
 # Defaults for every config key; an experiment YAML only needs to override what differs.
 DEFAULT_CONFIG = {
@@ -45,6 +47,9 @@ DEFAULT_CONFIG = {
     "epochs": 20,
     "batch_size": 32,
     "lr": 0.001,
+    "pretrained": True,    # ResNet18 only; false is useful for offline smoke tests
+    "warmup_epochs": 3,    # ResNet18: head-only epochs, included in epochs above
+    "backbone_lr": 0.0001, # ResNet18: LR after unfreezing; lr is the head LR
     "weight_decay": 0.0001,
     "patience": 4,          # early stopping: epochs without val macro-F1 improvement
     "num_workers": 4,
@@ -201,7 +206,7 @@ class ManifestDataset(Dataset):
     """Loads images listed in a manifest frame. Labels come only from the manifest."""
 
     def __init__(self, frame: pd.DataFrame, data_dir: Path, transform):
-        self.paths = [str(Path(data_dir) / p) for p in frame["path"]]
+        self.paths = [str(resolve_image_path(data_dir, p)) for p in frame["path"]]
         self.labels = frame["label_idx"].to_numpy()
         self.transform = transform
 
@@ -289,48 +294,19 @@ class MajorityClassifier(nn.Module):
         return self.log_prior.expand(x.shape[0], -1)
 
 
-def build_model(name: str) -> nn.Module:
+def build_model(name: str, pretrained: bool = True) -> nn.Module:
     if name == "majority":
         return MajorityClassifier(NUM_CLASSES)
     if name == "simple_cnn":
         return SimpleCNN(NUM_CLASSES)
-    raise ValueError(f"model '{name}' is not implemented yet (resnet18 / efficientnet_b0 come with E3)")
+    if name == "resnet18":
+        return build_resnet18(NUM_CLASSES, pretrained=pretrained)
+    raise ValueError(f"model '{name}' is not implemented (choose majority, simple_cnn, or resnet18)")
 
 
 # =========================================================================== #
 # Training
 # =========================================================================== #
-def train_one_epoch(model, loader, criterion, optimizer, scaler, device) -> tuple[float, float]:
-    """One pass over the training data. Returns (mean loss, accuracy)."""
-    model.train()
-    total_loss, correct, seen = 0.0, 0, 0
-    for images, labels in loader:
-        images, labels = images.to(device), labels.to(device)
-        optimizer.zero_grad()
-        # Mixed precision (CUDA only) roughly halves memory and speeds up training.
-        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=scaler.is_enabled()):
-            logits = model(images)
-            loss = criterion(logits, labels)
-        scaler.scale(loss).backward()
-        scaler.step(optimizer)
-        scaler.update()
-        total_loss += loss.item() * len(labels)
-        correct += (logits.argmax(1) == labels).sum().item()
-        seen += len(labels)
-    return total_loss / seen, correct / seen
-
-
-@torch.no_grad()
-def predict(model, loader, device) -> tuple[np.ndarray, np.ndarray]:
-    """Class probabilities and true labels for every image in the loader."""
-    model.eval()
-    probs, labels = [], []
-    for images, y in loader:
-        probs.append(torch.softmax(model(images.to(device)), dim=1).float().cpu())
-        labels.append(y)
-    return torch.cat(probs).numpy(), torch.cat(labels).numpy()
-
-
 def train_run(cfg: dict, seed: int, debug: bool = False) -> Path:
     """Train one model on PlantVillage, select the best epoch on PlantVillage val,
     save the checkpoint, then evaluate it. Returns the run folder."""
@@ -358,7 +334,7 @@ def train_run(cfg: dict, seed: int, debug: bool = False) -> Path:
     train_loader = make_loader(train_df, cfg, get_transform(cfg["aug"], train=True), True, seed, device)
     val_loader = make_loader(val_df, cfg, get_transform(cfg["aug"], train=False), False, seed, device)
 
-    model = build_model(cfg["model"]).to(device)
+    model = build_model(cfg["model"], pretrained=cfg["pretrained"]).to(device)
     params = count_params(model)
     print(f"model: {cfg['model']}, {params:,} parameters")
 
@@ -394,13 +370,9 @@ def fit_network(model, cfg, train_df, train_loader, val_loader, ckpt_path, devic
                 epochs) -> tuple[float, int, list, float]:
     """Gradient training with early stopping. Saves the best checkpoint and
     returns (best val macro-F1, best epoch, per-epoch history, seconds)."""
-    # Uncapped PlantVillage is very imbalanced (yellow leaf curl is ~35%), so
-    # weight the loss to stop the model favouring the biggest class.
-    weight = None
-    if cfg["cap"] is None:
-        w = compute_class_weight("balanced", classes=np.arange(NUM_CLASSES), y=train_df["label_idx"])
-        weight = torch.tensor(w, dtype=torch.float32, device=device)
-    criterion = nn.CrossEntropyLoss(weight=weight)
+    if cfg["model"] == "resnet18":
+        return fit_resnet18(model, cfg, train_df, train_loader, val_loader, ckpt_path, device, epochs)
+    criterion = make_criterion(train_df, cfg["cap"], device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
@@ -441,7 +413,7 @@ def overfit_check(cfg: dict, seed: int, steps: int = 200) -> None:
     images = torch.stack([dataset[i][0] for i in range(len(dataset))]).to(device)
     labels = torch.tensor(dataset.labels, device=device)
 
-    model = build_model(cfg["model"]).to(device)
+    model = build_model(cfg["model"], pretrained=cfg["pretrained"]).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["lr"])
     criterion = nn.CrossEntropyLoss()
     print(f"Overfitting {len(labels)} images with {cfg['model']} on {device}")
@@ -463,19 +435,6 @@ def overfit_check(cfg: dict, seed: int, steps: int = 200) -> None:
 # =========================================================================== #
 # Evaluation
 # =========================================================================== #
-def macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """Macro-F1 over all 8 classes (a class with no true or predicted images scores 0).
-
-    Written with numpy instead of sklearn because the bootstrap calls it 1,000
-    times per eval set; it matches sklearn's f1_score(average='macro').
-    """
-    cm = np.bincount(y_true * NUM_CLASSES + y_pred, minlength=NUM_CLASSES**2).reshape(NUM_CLASSES, NUM_CLASSES)
-    tp = np.diag(cm)
-    denom = cm.sum(0) + cm.sum(1)  # predicted + actual per class
-    f1 = np.divide(2 * tp, denom, out=np.zeros(NUM_CLASSES), where=denom > 0)
-    return float(f1.mean())
-
-
 def bootstrap_ci(y_true, y_pred, n_boot: int, seed: int = 0) -> tuple[float, float]:
     """95% confidence interval for macro-F1 by resampling images with replacement.
 
@@ -555,7 +514,8 @@ def evaluate_run(run_dir: Path) -> dict:
     run_dir = Path(run_dir)
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text())
     device = get_device()
-    model = build_model(cfg["model"]).to(device)
+    # A saved checkpoint contains all weights; evaluation must also work offline.
+    model = build_model(cfg["model"], pretrained=False).to(device)
     model.load_state_dict(torch.load(cfg["checkpoint"], map_location=device)["model"])
     manifest = pd.read_csv(cfg["manifest"])
     eval_tf = get_transform(cfg["aug"], train=False)
