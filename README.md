@@ -99,7 +99,7 @@ python -m src.train --evaluate outputs/runs/<run_name>    # re-evaluate a saved 
 Omit `--seed` to run every seed listed in the config. If training crashes with an
 out-of-memory error, lower `batch_size` in the config; if data loading hangs, set `num_workers: 0`.
 
-Training uses PlantVillage only; the best epoch is picked on PlantVillage val.
+E1-E3 training uses PlantVillage only; the best epoch is picked on PlantVillage val.
 Each run is then evaluated on PlantVillage test and on the PlantDoc field images.
 Results go to `outputs/results.csv` (one row per run and eval set) and
 `outputs/runs/<run_name>/` (config, training history, metrics, confusion matrices).
@@ -159,6 +159,58 @@ PlantDoc field images, and the PlantDoc official test subset. The existing
 `results.ipynb` picks up these runs without a separate ResNet18 evaluation step.
 Comparisons with E1/E2 measure the pretrained fine-tuning approach as well as
 the architecture, since Simple CNN was trained from scratch.
+
+### PlantDoc adaptation (PD1)
+
+PD1 continues the best E3 standard-augmentation checkpoint on field images. It
+uses a separate manifest and output directory, preserving the original lab-to-field
+experiments. Download data and obtain/train the E3 checkpoint first, then run:
+
+```bash
+python -m src.prepare_plantdoc
+python -m src.train --config configs/PD1_resnet18_plantdoc.yaml --debug
+python -m src.train --config configs/PD1_resnet18_plantdoc.yaml --seed 0
+python -m src.train --evaluate outputs/plantdoc_adaptation/runs/PD1_resnet18_aug-standard_cap-None_s0
+```
+
+Preparation reads `data/manifest.csv` and writes `data/manifest_plantdoc.csv`.
+After deduplication, the 68 original official test images stay test-only. The
+642 original training images are sorted by path and stratified with split seed
+42 into 513 train / 129 val. Labels, paths, group IDs, duplicate exclusions and
+PlantVillage rows remain unchanged. Existing different manifests are never
+overwritten; experiments must keep their derived split fixed too.
+
+The config adds `train_source: plantdoc`, `init_checkpoint`, and
+`eval_sets: [plantdoc_official_test]`. A supplied checkpoint takes precedence
+over ImageNet initialization, and its eight-class head is loaded intact. New
+AdamW state is created; all layers train immediately (`warmup_epochs: 0`) with
+head LR 1e-4, backbone LR 1e-5, cosine decay, batch size 16, up to 20 epochs and
+patience 4. `cap: null` keeps all field training images and applies class weights
+computed only from those training labels. Selection uses PlantDoc val macro-F1.
+
+The original 710-image field pool now contains training/validation images, so
+PD1 refuses to evaluate that pool or compute its old lab-to-field domain gap.
+Metrics, reports and confusion matrices use only the same 68 official test
+images as before. The starting E3 checkpoint scored 38.24% accuracy and 0.301
+macro-F1 on those images; compare against these scores, not against the earlier
+710-image field scores.
+
+Results are under `outputs/plantdoc_adaptation/`, including a separate
+`results.csv`. The original notebook continues to display `outputs/` runs;
+PD1 is intentionally separate because its training and evaluation protocol
+differs. Run configs record the manifest and initialization-checkpoint hashes,
+source epoch, labels and train/val sizes. Saved-run evaluation needs only its
+own checkpoint and unchanged manifest, not the original initialization file.
+The default configuration for E1-E3 and their saved runs remains compatible.
+
+The local seed-0 PD1 run stopped after 18 epochs and selected epoch 14 on PD val
+macro-F1 (0.440). On the fixed 68-image official test, accuracy increased from
+38.24% (26 correct) to 52.94% (36 correct), and macro-F1 from 0.301 to 0.531
+(95% image-bootstrap CI: [0.404, 0.637] for the adapted model). Training took
+526 seconds on the RTX 4060 Laptop GPU. This is one seed and a small test set;
+it is not comparable to the original 710-image field score. Local before/after
+and per-class tables are saved as `comparison.csv` and
+`per_class_comparison.csv` under the adaptation output directory.
 
 ### Code checks (no dataset or network required)
 

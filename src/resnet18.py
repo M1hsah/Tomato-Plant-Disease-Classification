@@ -1,9 +1,9 @@
-"""ResNet18 construction and two-stage fine-tuning on PlantVillage.
+"""ResNet18 construction and fine-tuning on the configured training source.
 
 Run through the shared CLI, for example:
     python -m src.train --config configs/E3_resnet18_none.yaml
 
-The caller supplies PlantVillage train/val loaders. Data preparation, the CLI,
+The caller supplies disjoint train/val loaders. Data preparation, the CLI,
 and final evaluation remain in the existing pipeline.
 """
 
@@ -13,7 +13,7 @@ import torch
 from torch import nn
 from torchvision.models import ResNet18_Weights, resnet18
 
-from src.prepare import NUM_CLASSES
+from src.prepare import LABELS, NUM_CLASSES
 from src.training import macro_f1, make_criterion, predict, train_one_epoch
 
 
@@ -39,7 +39,7 @@ def fit_resnet18(model, cfg, train_df, train_loader, val_loader, ckpt_path, devi
     """Fit the head, then fine-tune all layers; return the shared trainer result.
 
     epochs includes warm-up. Short/debug runs can end during warm-up. The best
-    checkpoint is selected across both stages using PlantVillage val macro-F1.
+    checkpoint is selected across both stages using the supplied val macro-F1.
     One optimizer preserves the head's AdamW state when the backbone is unfrozen.
     """
     warmup = cfg.get("warmup_epochs", 3)
@@ -91,7 +91,7 @@ def fit_resnet18(model, cfg, train_df, train_loader, val_loader, ckpt_path, devi
         improved = val_f1 > best_f1
         if improved:
             best_f1, best_epoch, stale_epochs = val_f1, epoch, 0
-            torch.save({"model": model.state_dict(), "epoch": epoch}, ckpt_path)
+            torch.save({"model": model.state_dict(), "epoch": epoch, "labels": LABELS}, ckpt_path)
         elif not frozen:
             stale_epochs += 1
         print(f"epoch {epoch:2d}  {stage:<8}  loss {train_loss:.3f}  train acc {train_acc:.3f}  "
