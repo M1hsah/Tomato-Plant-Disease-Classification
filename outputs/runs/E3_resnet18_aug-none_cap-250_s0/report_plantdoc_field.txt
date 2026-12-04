@@ -1,0 +1,14 @@
+                        precision    recall  f1-score   support
+
+        bacterial_spot      0.000     0.000     0.000       105
+          early_blight      0.233     0.296     0.261        81
+           late_blight      0.256     0.811     0.389       106
+             leaf_mold      0.636     0.078     0.139        90
+    septoria_leaf_spot      0.527     0.557     0.542       140
+          mosaic_virus      0.250     0.019     0.035        53
+yellow_leaf_curl_virus      0.453     0.667     0.539        72
+               healthy      1.000     0.016     0.031        63
+
+              accuracy                          0.345       710
+             macro avg      0.419     0.305     0.242       710
+          weighted avg      0.403     0.345     0.272       710

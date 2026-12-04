@@ -1,7 +1,7 @@
 # Development Plan: Tomato Disease Classification (Lab → Field)
 
-**Version:** 0.4
-**Last updated:** 2026-11-30
+**Version:** 0.6
+**Last updated:** 2026-12-04
 **Course:** CS/SE 4AL3, McMaster University, Fall 2026, Group 12
 **Team:** Hashim Butt, Alex Liu, Zuning Wang
 
@@ -22,7 +22,10 @@ Single-label, multi-class image classification of tomato leaf diseases.
 3. Compare a simple CNN against ResNet18 and EfficientNet-B0 (performance and computational cost).
 4. Evaluate the models on **unseen PlantDoc field images**.
 
-PlantDoc is **test-only**. Never train on it, and never use it for model selection, early stopping, or hyperparameter tuning.
+For the original E1-E3 lab-to-field experiments, PlantDoc is **test-only**.
+The separate PD1 adaptation experiment below uses only PlantDoc's original
+training pool for fitting/validation; the deduplicated official test remains
+held out from fitting, model selection and hyperparameter tuning.
 
 Proposal success target: 80–85% accuracy (on PlantVillage). PlantDoc scores are expected to be much lower; measuring that drop is the point.
 
@@ -38,8 +41,9 @@ Proposal success target: 80–85% accuracy (on PlantVillage). PlantDoc scores ar
 - ResNet18 and EfficientNet-B0, each with and without augmentation
 - Small PlantVillage cap comparison (100, 250, uncapped) with the best model
 - All models evaluated on PlantDoc; a few plots for the write-up
+- PD1: adapt the existing PV-trained ResNet18 to PlantDoc with a separate fixed train/val split and official-test evaluation
 
-**Out of scope:** Grad-CAM, the `strong` augmentation preset (exists in code, unused), segmented PlantVillage images, fine-tuning on PlantDoc, FLOPs counting, calibration, large cap sweeps. Running 3 seeds per configuration is optional (only if time allows); 1 seed is the default.
+**Out of scope:** Grad-CAM, the `strong` augmentation preset (exists in code, unused), segmented PlantVillage images, FLOPs counting, calibration, large cap sweeps. Running 3 seeds per configuration is optional (only if time allows); 1 seed is the default.
 
 ## 3. Classes (8)
 
@@ -65,7 +69,9 @@ The mapping lives in `CLASSES` in `src/prepare.py`; import it everywhere. Label 
 
 Download commands are in the README (PlantVillage sparse checkout and a portable
 PlantDoc archive helper). `data/` is gitignored; the datasets are far over 50 MB,
-so the submission links to them. Never commit images or checkpoints.
+so the submission links to them. Raw images remain local. The curated seed-0
+manifests, formal checkpoints and complete result snapshots are now explicitly
+shared in the repository; new/debug runs remain ignored.
 
 Counts (before dedup): PlantVillage 15,080; PlantDoc 675 train + 69 test = 744. `prepare.py` checks these and fails loudly if they differ.
 
@@ -82,6 +88,14 @@ Columns: `path, source, label, label_idx, orig_split, group_id, phash, is_duplic
 - **PlantDoc:** all non-duplicate images = field test set. Also report the official `test/` subset for comparability.
 - **Model selection** (early stopping, epochs, hyperparameters) uses PlantVillage val only.
 - **Never regenerate the manifest** after experiments start. If the split must change, rerun everything. When working on another machine, copy `data/manifest.csv` rather than rebuilding it, so the split is guaranteed identical.
+
+PD1 is a separate adaptation protocol: derive `data/manifest_plantdoc.csv` from
+the original manifest without editing it. Keep all 68 deduplicated official test
+images, sort the original 642-image training pool by path, and stratify with
+seed 42 into 513 train / 129 val. Change only the kept PlantDoc split values;
+all other metadata and PlantVillage rows remain intact. Check all eight classes
+and path/group/phash disjointness. Model selection uses only PlantDoc val.
+The old 710-image field pool must not be evaluated after training on its members.
 
 ## 6. Capping PlantVillage
 
@@ -113,7 +127,7 @@ with a fresh patience window of 4; the best checkpoint is selected across both
 stages using PlantVillage val macro-F1. Short debug runs may end during warm-up.
 Both seed-0 experiments have been trained and evaluated on the existing Simple
 CNN manifest. Their results are recorded below; generated outputs and weights
-remain local and gitignored.
+are included in the curated shared snapshot described below.
 
 ## 9. Training
 
@@ -125,13 +139,19 @@ remain local and gitignored.
 
 ## 10. Evaluation
 
-Every run is evaluated on PlantVillage test, PlantDoc field (all), and the PlantDoc official test subset.
+Every E1-E3 run is evaluated on PlantVillage test, PlantDoc field (all), and the PlantDoc official test subset.
 - Accuracy, **macro-F1** (primary, since classes are imbalanced), weighted-F1, top-2 accuracy
 - Per-class precision/recall/F1 (`classification_report`), confusion matrix (PNG + CSV)
 - 95% bootstrap CI for macro-F1 (PlantDoc sets are small)
 - Domain gap = PlantVillage-test macro-F1 − PlantDoc-field macro-F1 (the accuracy drop is shown in `results.ipynb`)
 - One row per (run, eval set) appended to `outputs/results.csv`; per-run files in `outputs/runs/<run_name>/`
 - `results.ipynb` collects everything into tables and charts, and saves figures to `reports/figures/`
+
+PD1 reuses the same metrics, reports, matrices and bootstrap code but evaluates
+only the official 68-image PlantDoc subset. It has no lab-to-field domain gap.
+Use a separate `outputs/plantdoc_adaptation/` tree to avoid mixing protocols in
+the original notebook and result table. Its starting checkpoint's official-test
+scores are 0.382 accuracy / 0.301 macro-F1, not its 710-image field scores.
 
 ## 11. Experiments
 
@@ -145,6 +165,13 @@ Run name: `<experiment>_<model>_aug-<aug>_cap-<cap>_s<seed>`. One YAML per exper
 | E3 | Final | resnet18 | none, standard | 250 | `configs/E3_resnet18_none.yaml`, `configs/E3_resnet18_standard.yaml` |
 | E3 | Final | efficientnet_b0 | none, standard | 250 | to do |
 | E4 | Final | best from E3 | best from E3 | 100, 250, None | to do |
+| PD1 | Adaptation | PV-trained resnet18 | standard | None | `configs/PD1_resnet18_plantdoc.yaml` |
+
+PD1 starts from the standard-augmentation E3 checkpoint (epoch 19, selected on
+PV val). Preserve its head, create a fresh optimizer, and unfreeze immediately.
+Use head LR 1e-4 / backbone LR 1e-5, cosine decay, batch size 16, weight decay
+1e-4, up to 20 epochs and patience 4 on PD val macro-F1. Use all 513 training
+images with class-weighted cross-entropy and training seed 0.
 
 Plots (final): macro-F1 bar chart per configuration (PlantVillage vs PlantDoc side by side), cap curve, per-class recall.
 
@@ -159,6 +186,7 @@ Plots (final): macro-F1 bar chart per configuration (PlantVillage vs PlantDoc si
 | Results notebook | Done |
 | E3 ResNet18 (seed 0) | Both augmentation settings trained and evaluated; 14 regression tests passed |
 | E3 EfficientNet-B0, E4 | Not started (final project) |
+| PD1 PlantDoc adaptation | Done (seed 0): 513/129/68 split verified, debug and formal training completed; all 20 regression tests passed |
 
 Results so far (seed 0):
 
@@ -183,6 +211,33 @@ macro-F1 95% image-bootstrap intervals overlap (no aug: [0.216, 0.267]; standard
 [0.227, 0.280]), and there is only one training seed. These results do not
 establish a stable augmentation advantage or isolate architecture from pretraining.
 
+PD1 evaluates a different protocol on the same official 68-image held-out subset:
+
+| Checkpoint | Official test accuracy | Official test macro-F1 | Macro-F1 95% image-bootstrap CI |
+|---|---|---|---|
+| E3 standard-augmentation starting checkpoint | 0.382 (26/68) | 0.301 | [0.197, 0.395] |
+| PD1 after PlantDoc adaptation | 0.529 (36/68) | 0.531 | [0.404, 0.637] |
+
+PD1 stopped after epoch 18, selecting epoch 14 with PD val macro-F1 0.440.
+Training took 526 seconds. On this fixed test set the adapted model correctly
+classifies 10 more images (+14.71 accuracy percentage points). It is a single-seed
+result on a small test set, not an evaluation on the former 710-image field pool.
+Original manifest, result table and starting checkpoint hashes were verified
+unchanged after training. Detailed shared tables are in
+`outputs/plantdoc_adaptation/comparison.csv` and `per_class_comparison.csv`.
+
+### Shared seed-0 artifact snapshot (2026-12-04)
+
+Share all six formal checkpoints (three ResNet18 models plus E1/E2 and the
+majority baseline), complete formal-run directories, result tables, available
+ResNet18 logs, comparisons, analysis figures and the two fixed manifests.
+The 87 artifact files total about 138 MiB. Each file's exact size and SHA256 are
+recorded in `artifacts.json`; `python -m src.verify_artifacts` verifies a clone
+without requiring PyTorch or raw image data. `.gitattributes` preserves snapshot
+bytes across platforms, and shared run configurations use portable relative paths.
+The README includes CPU prediction and result-viewing instructions. Raw images,
+debug runs, download caches and publishing scratch files remain local.
+
 ## 13. Repository structure and commands
 
 ```
@@ -191,8 +246,9 @@ establish a stable augmentation advantage or isolate architecture from pretraini
 ├── requirements.txt
 ├── results.ipynb     # results tables and charts (reads outputs/, no training)
 ├── configs/          # one YAML per experiment
-├── data/             # gitignored: raw/, manifest.csv
-├── outputs/          # gitignored: checkpoints/, runs/, results.csv
+├── artifacts.json    # published checkpoint/result inventory and SHA256 checksums
+├── data/             # shared fixed manifests; raw images/cache ignored
+├── outputs/          # selected formal snapshots shared; other generated files ignored
 ├── reports/          # dedup report, figures/ for the write-up
 ├── docs/             # this plan, LaTeX reports (Progress Report/main.tex)
 ├── tests/            # offline synthetic-data regression checks
@@ -200,6 +256,8 @@ establish a stable augmentation advantage or isolate architecture from pretraini
     ├── data_paths.py # original/portable filename resolution; preserves the manifest
     ├── download_plantdoc.py # official ZIP downloader for Windows-compatible tomato images
     ├── prepare.py    # classes, manifest, counts check, leaf groups, phash, dedup, splits
+    ├── prepare_plantdoc.py # derive/validate the separate fixed PlantDoc adaptation splits
+    ├── verify_artifacts.py # verify the shared snapshot without ML dependencies
     ├── train.py      # CLI, dataset, simple models/trainer, shared final evaluation
     ├── training.py   # shared epoch, prediction, loss and macro-F1 functions
     └── resnet18.py   # ResNet18 model and two-stage fine-tuning
@@ -219,7 +277,7 @@ python -m src.train --evaluate outputs/runs/<run_name>
 
 - Paths and hyperparameters come from configs or CLI args; no hardcoded absolute paths.
 - Seed `random`, `numpy`, `torch`; keep dataloaders deterministic where practical.
-- Never touch PlantDoc during training or model selection.
+- E1-E3: never use PlantDoc for training/model selection. PD1: use only its dedicated train/val splits; keep the official test held out.
 - Labels come only from dataset folder names; never generate or modify labels with a model.
 - The team is new to ML: keep functions small and add short comments explaining *why*.
 - Changes are reviewed before they are committed.
@@ -264,3 +322,5 @@ The version is `MAJOR.MINOR` and lives in the **Version** line at the top of thi
 | 0.2 | 2026-11-24 | Separate ResNet18 fine-tuning module and shared training primitives; add two E3 configs, offline checks and runtime instructions. PlantDoc remains test-only for this implementation. |
 | 0.3 | 2026-11-24 | Add PlantDoc archive extraction and portable path resolution for Windows-invalid filenames, preserving the original Simple CNN manifest. |
 | 0.4 | 2026-11-30 | Record completed seed-0 ResNet18 experiments, reconcile E1/E2 with the submitted run outputs, and document validation and interpretation limits. |
+| 0.5 | 2026-11-30 | Implement and run isolated PlantDoc adaptation from the E3 checkpoint; verify the fixed 513/129/68 split, held-out evaluation guards and initialization provenance; record completed seed-0 results and 20 passing regression tests. |
+| 0.6 | 2026-12-04 | Publish curated formal checkpoints, complete run results and fixed manifests; add cross-platform snapshot checksums and teammate usage instructions. |
