@@ -5,6 +5,74 @@ real-world field images (PlantDoc)?
 
 All commands below are run from the project's root folder (the one containing this README).
 
+## Shared trained models and results
+
+The published seed-0 snapshot includes three ResNet18 checkpoints, the original
+Simple CNN/majority baselines, complete formal-run results and both fixed
+manifests. There is no need to retrain to inspect the results or load a model.
+The snapshot is about 138 MiB and uses ordinary Git files, not Git LFS pointers.
+
+While PRs #2/#3 are pending, clone the branch containing the complete snapshot:
+
+```bash
+git clone --branch feat/resnet18-plantdoc-adaptation https://github.com/M1hsah/Tomato-Plant-Disease-Classification.git
+cd Tomato-Plant-Disease-Classification
+python -m src.verify_artifacts
+```
+
+The verifier uses only Python's standard library and checks every shared file
+against the sizes and SHA256 hashes in `artifacts.json`. Install the dependencies
+in section 1 before loading models or opening the results notebook.
+
+| Saved model | Checkpoint |
+|---|---|
+| ResNet18, PlantVillage, no augmentation | [E3 no augmentation](outputs/checkpoints/E3_resnet18_aug-none_cap-250_s0.pt) |
+| ResNet18, PlantVillage, standard augmentation | [E3 standard augmentation](outputs/checkpoints/E3_resnet18_aug-standard_cap-250_s0.pt) |
+| ResNet18, PlantVillage then PlantDoc | [PD1 adapted model](outputs/plantdoc_adaptation/checkpoints/PD1_resnet18_aug-standard_cap-None_s0.pt) |
+| Simple CNN, no augmentation | [E1](outputs/checkpoints/E1_simple_cnn_aug-none_cap-250_s0.pt) |
+| Simple CNN, standard augmentation | [E2](outputs/checkpoints/E2_simple_cnn_aug-standard_cap-250_s0.pt) |
+| Majority baseline | [Majority](outputs/checkpoints/baseline_majority_aug-none_cap-None_s0.pt) |
+
+For each formal run, its `config.yaml`, `history.csv`, `metrics.json`, per-class
+reports and confusion matrices are included in the corresponding `outputs/runs/`
+or `outputs/plantdoc_adaptation/runs/` directory. Aggregate result tables,
+ResNet18 training logs, before/after and per-class comparisons, provenance and
+analysis plots are also shared. Debug runs and publishing scratch files stay
+local. The original and derived manifests are included with their exact bytes,
+so recorded hashes work on Windows, macOS and Linux. Saved configuration paths
+are repository-relative and use forward slashes.
+
+To predict a single image on CPU using the adapted model, replace `leaf.jpg`
+with your own image and run the following after installing dependencies:
+
+```python
+import torch
+from PIL import Image
+from src.prepare import LABELS
+from src.train import build_model, get_transform
+
+model = build_model("resnet18", pretrained=False)
+checkpoint = torch.load(
+    "outputs/plantdoc_adaptation/checkpoints/PD1_resnet18_aug-standard_cap-None_s0.pt",
+    map_location="cpu", weights_only=True,
+)
+model.load_state_dict(checkpoint["model"])
+model.eval()
+with Image.open("leaf.jpg") as image:
+    x = get_transform("none", train=False)(image.convert("RGB")).unsqueeze(0)
+with torch.inference_mode():
+    probabilities = model(x).softmax(dim=1)[0]
+index = int(probabilities.argmax())
+print(LABELS[index], float(probabilities[index]))
+```
+
+The PD1 checkpoint is standalone for prediction: its original E3 checkpoint is
+not needed at inference time. Viewing existing results or predicting your own
+image requires no dataset download. Re-evaluating all test images requires the
+original image datasets under `data/raw/` (section 2); use the included manifests
+instead of regenerating them. Use fresh experiment names/output directories for
+new training runs to preserve these published snapshots.
+
 ## 1. Set up the environment (conda)
 
 Requires [conda](https://docs.conda.io/) (Miniconda or Anaconda) and `git`.
@@ -40,8 +108,9 @@ python -m ipykernel install --user --name tomato --display-name "Python (tomato)
 
 Only tomato images are kept for training/evaluation. PlantVillage uses sparse
 checkout; the PlantDoc helper also caches its full upstream ZIP (about 939 MiB),
-so allow a few GB of local disk space. `data/` is gitignored; never commit images
-or checkpoints.
+so allow a few GB of local disk space. Raw images and download caches are
+gitignored; only the selected fixed manifests and formal model/result snapshots
+are tracked. New/debug runs and other generated files remain ignored by default.
 
 ```bash
 python -c "from pathlib import Path; Path('data/raw').mkdir(parents=True, exist_ok=True)"
@@ -66,10 +135,11 @@ Dataset sources: [PlantVillage](https://github.com/spMohanty/PlantVillage-Datase
 
 ## 3. Build the manifest (once)
 
-If the team already has a manifest from the Simple CNN experiments, copy that
-file to `data/manifest.csv` and skip preparation. The original manifest works
-with the portable PlantDoc filenames above. Only create a new manifest when no
-existing experimental split needs to be preserved:
+The shared snapshot already includes the original Simple CNN manifest at
+`data/manifest.csv` and the derived PlantDoc manifest. Skip preparation when
+using these experiments. The original manifest works with the portable PlantDoc
+filenames above. Only create a new manifest when no existing experimental split
+needs to be preserved:
 
 ```bash
 python -m src.prepare --data-dir data/raw --out data/manifest.csv
@@ -164,7 +234,9 @@ the architecture, since Simple CNN was trained from scratch.
 
 PD1 continues the best E3 standard-augmentation checkpoint on field images. It
 uses a separate manifest and output directory, preserving the original lab-to-field
-experiments. Download data and obtain/train the E3 checkpoint first, then run:
+experiments. The shared snapshot includes both manifests and the E3/PD1 weights.
+Download the images to re-evaluate; to reproduce training with separate output
+names, the commands are:
 
 ```bash
 python -m src.prepare_plantdoc
@@ -208,7 +280,7 @@ macro-F1 (0.440). On the fixed 68-image official test, accuracy increased from
 38.24% (26 correct) to 52.94% (36 correct), and macro-F1 from 0.301 to 0.531
 (95% image-bootstrap CI: [0.404, 0.637] for the adapted model). Training took
 526 seconds on the RTX 4060 Laptop GPU. This is one seed and a small test set;
-it is not comparable to the original 710-image field score. Local before/after
+it is not comparable to the original 710-image field score. Shared before/after
 and per-class tables are saved as `comparison.csv` and
 `per_class_comparison.csv` under the adaptation output directory.
 

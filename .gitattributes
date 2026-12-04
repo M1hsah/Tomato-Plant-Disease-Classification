@@ -1,0 +1,8 @@
+# Keep published experiment inputs and outputs byte-identical on every OS.
+# Recorded manifest/result hashes must survive checkout with core.autocrlf=true.
+# Generated snapshots keep their original CRLF/aligned report formatting too;
+# source files still use the normal whitespace checks.
+data/manifest.csv -text -whitespace
+data/manifest_plantdoc.csv -text -whitespace
+outputs/** -text -whitespace
+*.pt binary

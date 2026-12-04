@@ -1,7 +1,7 @@
 # Development Plan: Tomato Disease Classification (Lab → Field)
 
-**Version:** 0.5
-**Last updated:** 2026-11-30
+**Version:** 0.6
+**Last updated:** 2026-12-04
 **Course:** CS/SE 4AL3, McMaster University, Fall 2026, Group 12
 **Team:** Hashim Butt, Alex Liu, Zuning Wang
 
@@ -69,7 +69,9 @@ The mapping lives in `CLASSES` in `src/prepare.py`; import it everywhere. Label 
 
 Download commands are in the README (PlantVillage sparse checkout and a portable
 PlantDoc archive helper). `data/` is gitignored; the datasets are far over 50 MB,
-so the submission links to them. Never commit images or checkpoints.
+so the submission links to them. Raw images remain local. The curated seed-0
+manifests, formal checkpoints and complete result snapshots are now explicitly
+shared in the repository; new/debug runs remain ignored.
 
 Counts (before dedup): PlantVillage 15,080; PlantDoc 675 train + 69 test = 744. `prepare.py` checks these and fails loudly if they differ.
 
@@ -125,7 +127,7 @@ with a fresh patience window of 4; the best checkpoint is selected across both
 stages using PlantVillage val macro-F1. Short debug runs may end during warm-up.
 Both seed-0 experiments have been trained and evaluated on the existing Simple
 CNN manifest. Their results are recorded below; generated outputs and weights
-remain local and gitignored.
+are included in the curated shared snapshot described below.
 
 ## 9. Training
 
@@ -221,8 +223,20 @@ Training took 526 seconds. On this fixed test set the adapted model correctly
 classifies 10 more images (+14.71 accuracy percentage points). It is a single-seed
 result on a small test set, not an evaluation on the former 710-image field pool.
 Original manifest, result table and starting checkpoint hashes were verified
-unchanged after training. Detailed local tables are in
+unchanged after training. Detailed shared tables are in
 `outputs/plantdoc_adaptation/comparison.csv` and `per_class_comparison.csv`.
+
+### Shared seed-0 artifact snapshot (2026-12-04)
+
+Share all six formal checkpoints (three ResNet18 models plus E1/E2 and the
+majority baseline), complete formal-run directories, result tables, available
+ResNet18 logs, comparisons, analysis figures and the two fixed manifests.
+The 87 artifact files total about 138 MiB. Each file's exact size and SHA256 are
+recorded in `artifacts.json`; `python -m src.verify_artifacts` verifies a clone
+without requiring PyTorch or raw image data. `.gitattributes` preserves snapshot
+bytes across platforms, and shared run configurations use portable relative paths.
+The README includes CPU prediction and result-viewing instructions. Raw images,
+debug runs, download caches and publishing scratch files remain local.
 
 ## 13. Repository structure and commands
 
@@ -232,8 +246,9 @@ unchanged after training. Detailed local tables are in
 ├── requirements.txt
 ├── results.ipynb     # results tables and charts (reads outputs/, no training)
 ├── configs/          # one YAML per experiment
-├── data/             # gitignored: raw/, manifest.csv
-├── outputs/          # gitignored: checkpoints/, runs/, results.csv
+├── artifacts.json    # published checkpoint/result inventory and SHA256 checksums
+├── data/             # shared fixed manifests; raw images/cache ignored
+├── outputs/          # selected formal snapshots shared; other generated files ignored
 ├── reports/          # dedup report, figures/ for the write-up
 ├── docs/             # this plan, LaTeX reports (Progress Report/main.tex)
 ├── tests/            # offline synthetic-data regression checks
@@ -242,6 +257,7 @@ unchanged after training. Detailed local tables are in
     ├── download_plantdoc.py # official ZIP downloader for Windows-compatible tomato images
     ├── prepare.py    # classes, manifest, counts check, leaf groups, phash, dedup, splits
     ├── prepare_plantdoc.py # derive/validate the separate fixed PlantDoc adaptation splits
+    ├── verify_artifacts.py # verify the shared snapshot without ML dependencies
     ├── train.py      # CLI, dataset, simple models/trainer, shared final evaluation
     ├── training.py   # shared epoch, prediction, loss and macro-F1 functions
     └── resnet18.py   # ResNet18 model and two-stage fine-tuning
@@ -307,3 +323,4 @@ The version is `MAJOR.MINOR` and lives in the **Version** line at the top of thi
 | 0.3 | 2026-11-24 | Add PlantDoc archive extraction and portable path resolution for Windows-invalid filenames, preserving the original Simple CNN manifest. |
 | 0.4 | 2026-11-30 | Record completed seed-0 ResNet18 experiments, reconcile E1/E2 with the submitted run outputs, and document validation and interpretation limits. |
 | 0.5 | 2026-11-30 | Implement and run isolated PlantDoc adaptation from the E3 checkpoint; verify the fixed 513/129/68 split, held-out evaluation guards and initialization provenance; record completed seed-0 results and 20 passing regression tests. |
+| 0.6 | 2026-12-04 | Publish curated formal checkpoints, complete run results and fixed manifests; add cross-platform snapshot checksums and teammate usage instructions. |
