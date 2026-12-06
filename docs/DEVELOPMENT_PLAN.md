@@ -1,7 +1,7 @@
 # Development Plan: Tomato Disease Classification (Lab → Field)
 
-**Version:** 0.1
-**Last updated:** 2026-11-05
+**Version:** 0.4
+**Last updated:** 2026-11-30
 **Course:** CS/SE 4AL3, McMaster University, Fall 2026, Group 12
 **Team:** Hashim Butt, Alex Liu, Zuning Wang
 
@@ -63,7 +63,9 @@ The mapping lives in `CLASSES` in `src/prepare.py`; import it everywhere. Label 
 - **PlantVillage:** https://github.com/spMohanty/PlantVillage-Dataset (Hughes & Salathé 2015, arXiv:1511.08060). Lab photos of single leaves on plain backgrounds, labeled by plant pathologists. Use `raw/color/` only.
 - **PlantDoc:** https://github.com/pratikkayal/PlantDoc-Dataset (Singh et al. 2020, arXiv:1911.10317). Field photos scraped from the web; some label noise; image sizes vary widely.
 
-Download commands are in the README (sparse checkout of tomato images only). `data/` is gitignored; the datasets are far over 50 MB, so the submission links to them. Never commit images or checkpoints.
+Download commands are in the README (PlantVillage sparse checkout and a portable
+PlantDoc archive helper). `data/` is gitignored; the datasets are far over 50 MB,
+so the submission links to them. Never commit images or checkpoints.
 
 Counts (before dedup): PlantVillage 15,080; PlantDoc 675 train + 69 test = 744. `prepare.py` checks these and fails loudly if they differ.
 
@@ -97,10 +99,21 @@ RGB, ImageNet mean/std normalization. Images on disk are never modified; all tra
 |---|---|
 | `majority` | Majority-vote baseline: always predicts the most common training class (fit on uncapped train) |
 | `simple_cnn` | From scratch: 4 conv blocks (conv3×3 → BN → ReLU → maxpool; 32, 64, 128, 256 channels), global average pool, dropout 0.3, linear to 8 |
-| `resnet18` | torchvision, `ResNet18_Weights.IMAGENET1K_V1`, replace `fc` (final project) |
+| `resnet18` | torchvision, `ResNet18_Weights.IMAGENET1K_V1`, replace `fc`; implemented in `src/resnet18.py` |
 | `efficientnet_b0` | torchvision, `EfficientNet_B0_Weights.IMAGENET1K_V1`, replace classifier (final project) |
 
 Pretrained models: train the new head for 2–3 epochs with the backbone frozen, then unfreeze with a lower backbone LR. Log parameter count and inference time per image (computational cost comparison from the proposal).
+
+ResNet18 now has two E3 configs (no augmentation / standard augmentation), each
+defaulting to seed 0. Its 20-epoch budget includes 3 head-only epochs with frozen
+backbone parameters and BatchNorm statistics. The head LR is 1e-3; after
+unfreezing, the backbone LR is 1e-4 and both groups use cosine decay. The same
+optimizer retains the head's AdamW state. Early stopping starts after unfreezing
+with a fresh patience window of 4; the best checkpoint is selected across both
+stages using PlantVillage val macro-F1. Short debug runs may end during warm-up.
+Both seed-0 experiments have been trained and evaluated on the existing Simple
+CNN manifest. Their results are recorded below; generated outputs and weights
+remain local and gitignored.
 
 ## 9. Training
 
@@ -129,7 +142,8 @@ Run name: `<experiment>_<model>_aug-<aug>_cap-<cap>_s<seed>`. One YAML per exper
 | baseline | Progress report | majority | none | None | `configs/baseline_majority.yaml` |
 | E1 | Progress report | simple_cnn | none | 250 | `configs/E1.yaml` |
 | E2 | Progress report | simple_cnn | standard | 250 | `configs/E2.yaml` |
-| E3 | Final | resnet18, efficientnet_b0 | none, standard | 250 | to do |
+| E3 | Final | resnet18 | none, standard | 250 | `configs/E3_resnet18_none.yaml`, `configs/E3_resnet18_standard.yaml` |
+| E3 | Final | efficientnet_b0 | none, standard | 250 | to do |
 | E4 | Final | best from E3 | best from E3 | 100, 250, None | to do |
 
 Plots (final): macro-F1 bar chart per configuration (PlantVillage vs PlantDoc side by side), cap curve, per-class recall.
@@ -141,18 +155,33 @@ Plots (final): macro-F1 bar chart per configuration (PlantVillage vs PlantDoc si
 | Data download, manifest, dedup, split | Done |
 | Majority baseline | Done |
 | E1 (seed 0) | Done |
-| E2 | Config ready; results to be added |
+| E2 (seed 0) | Done; original submission results imported for comparison |
 | Results notebook | Done |
-| E3, E4 | Not started (final project) |
+| E3 ResNet18 (seed 0) | Both augmentation settings trained and evaluated; 14 regression tests passed |
+| E3 EfficientNet-B0, E4 | Not started (final project) |
 
 Results so far (seed 0):
 
 | Run | PlantVillage test acc / macro-F1 | PlantDoc field acc / macro-F1 | Domain gap (macro-F1) |
 |---|---|---|---|
 | Majority baseline | 0.355 / 0.065 | 0.101 / 0.023 | 0.042 |
-| E1 simple CNN, no aug | 0.946 / 0.938 | 0.213 / 0.144 | 0.793 |
+| E1 simple CNN, no aug | 0.947 / 0.939 | 0.196 / 0.136 | 0.803 |
+| E2 simple CNN, standard aug | 0.853 / 0.804 | 0.186 / 0.142 | 0.662 |
+| E3 ResNet18, no aug | 0.985 / 0.978 | 0.345 / 0.242 | 0.736 |
+| E3 ResNet18, standard aug | 0.984 / 0.980 | 0.342 / 0.256 | 0.724 |
 
-E1 observations: the model still improved at epoch 20 (early stopping never triggered); on PlantDoc it predicts late blight for almost half of all images and never recognizes healthy leaves (0% recall), consistent with learning PlantVillage's uniform backgrounds rather than disease symptoms. Training took about 30 minutes on an Apple M-series GPU.
+E1/E2 numbers above come from the original progress-report submission. E3 used
+the same manifest, seed 0 and whole-group cap of 250 (2,012 training images).
+Training ran on an RTX 4060 Laptop GPU with batch size 32. The no-augmentation
+run stopped after epoch 12, selected epoch 8, and took 998.2 seconds; standard
+augmentation ran 20 epochs, selected epoch 19, and took 2,554.7 seconds.
+
+ResNet18's pretrained fine-tuning approach improves field macro-F1 relative to
+Simple CNN, but the lab-to-field gap remains large. Augmentation raises E3 field
+macro-F1 from 0.242 to 0.256 while accuracy falls from 0.345 to 0.342. The field
+macro-F1 95% image-bootstrap intervals overlap (no aug: [0.216, 0.267]; standard:
+[0.227, 0.280]), and there is only one training seed. These results do not
+establish a stable augmentation advantage or isolate architecture from pretraining.
 
 ## 13. Repository structure and commands
 
@@ -166,12 +195,19 @@ E1 observations: the model still improved at epoch 20 (early stopping never trig
 ├── outputs/          # gitignored: checkpoints/, runs/, results.csv
 ├── reports/          # dedup report, figures/ for the write-up
 ├── docs/             # this plan, LaTeX reports (Progress Report/main.tex)
+├── tests/            # offline synthetic-data regression checks
 └── src/
+    ├── data_paths.py # original/portable filename resolution; preserves the manifest
+    ├── download_plantdoc.py # official ZIP downloader for Windows-compatible tomato images
     ├── prepare.py    # classes, manifest, counts check, leaf groups, phash, dedup, splits
-    └── train.py      # dataset, transforms, models, training, evaluation (labelled sections)
+    ├── train.py      # CLI, dataset, simple models/trainer, shared final evaluation
+    ├── training.py   # shared epoch, prediction, loss and macro-F1 functions
+    └── resnet18.py   # ResNet18 model and two-stage fine-tuning
 ```
 
-Keep the code to these two Python files: the deliverable is a zip of the code, and the team wants it uncluttered.
+Keep model-specific ResNet18 training in its own module. Reuse the shared training
+primitives and the existing evaluation pipeline; avoid duplicate evaluation
+implementations and imports from model modules back into the CLI.
 
 ```bash
 python -m src.prepare --data-dir data/raw --out data/manifest.csv
@@ -225,3 +261,6 @@ The version is `MAJOR.MINOR` and lives in the **Version** line at the top of thi
 | Version | Date | Changes |
 |---|---|---|
 | 0.1 | 2026-11-05 | First version: scope reduced to the proposal and TA design; data prep, majority baseline, E1 and results notebook done. |
+| 0.2 | 2026-11-24 | Separate ResNet18 fine-tuning module and shared training primitives; add two E3 configs, offline checks and runtime instructions. PlantDoc remains test-only for this implementation. |
+| 0.3 | 2026-11-24 | Add PlantDoc archive extraction and portable path resolution for Windows-invalid filenames, preserving the original Simple CNN manifest. |
+| 0.4 | 2026-11-30 | Record completed seed-0 ResNet18 experiments, reconcile E1/E2 with the submitted run outputs, and document validation and interpretation limits. |
