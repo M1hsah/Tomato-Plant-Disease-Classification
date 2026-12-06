@@ -1,0 +1,24 @@
+# Continue the PV standard-augmentation checkpoint on PlantDoc's original train pool.
+experiment: PD1
+model: resnet18
+train_source: plantdoc
+init_checkpoint: outputs/checkpoints/E3_resnet18_aug-standard_cap-250_s0.pt
+pretrained: false             # init_checkpoint supplies all weights, including fc
+eval_sets: [plantdoc_official_test]
+aug: standard
+cap: null                    # use all PD training images; class-weighted cross-entropy
+seeds: [0]
+
+epochs: 20
+warmup_epochs: 0              # preserve the trained head; fine-tune all layers immediately
+batch_size: 16
+lr: 0.0001                   # head
+backbone_lr: 0.00001
+weight_decay: 0.0001
+patience: 4                   # selected on PlantDoc validation macro-F1 only
+num_workers: 0
+n_bootstrap: 1000
+
+data_dir: data/raw
+manifest: data/manifest_plantdoc.csv
+output_dir: outputs/plantdoc_adaptation

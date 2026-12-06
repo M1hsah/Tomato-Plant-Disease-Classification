@@ -1,0 +1,26 @@
+
+=== E3_resnet18_aug-none_cap-250_s0  (device: cuda)
+train: 2012 images  bacterial_spot=252, early_blight=252, late_blight=250, leaf_mold=252, septoria_leaf_spot=253, mosaic_virus=250, yellow_leaf_curl_virus=253, healthy=250
+val: 1508 images  bacterial_spot=212, early_blight=100, late_blight=191, leaf_mold=96, septoria_leaf_spot=177, mosaic_virus=37, yellow_leaf_curl_virus=536, healthy=159
+model: resnet18, 11,180,616 parameters
+epoch  1  head      loss 1.454  train acc 0.553  val acc 0.773  val macro-F1 0.706  *
+epoch  2  head      loss 0.757  train acc 0.822  val acc 0.843  val macro-F1 0.776  *
+epoch  3  head      loss 0.557  train acc 0.864  val acc 0.881  val macro-F1 0.824  *
+epoch  4  finetune  loss 0.300  train acc 0.895  val acc 0.954  val macro-F1 0.932  *
+epoch  5  finetune  loss 0.021  train acc 0.996  val acc 0.960  val macro-F1 0.944  *
+epoch  6  finetune  loss 0.010  train acc 0.999  val acc 0.959  val macro-F1 0.940
+epoch  7  finetune  loss 0.005  train acc 1.000  val acc 0.963  val macro-F1 0.945  *
+epoch  8  finetune  loss 0.002  train acc 1.000  val acc 0.968  val macro-F1 0.954  *
+epoch  9  finetune  loss 0.002  train acc 1.000  val acc 0.969  val macro-F1 0.954
+epoch 10  finetune  loss 0.002  train acc 1.000  val acc 0.960  val macro-F1 0.943
+epoch 11  finetune  loss 0.001  train acc 1.000  val acc 0.968  val macro-F1 0.954
+epoch 12  finetune  loss 0.001  train acc 1.000  val acc 0.968  val macro-F1 0.953
+early stopping: no val improvement for 4 fine-tuning epochs
+best epoch 8 (val macro-F1 0.954), trained in 998s
+
+eval set                    n     acc  macro-F1          95% CI   top-2
+plantvillage_test        1508   0.985     0.978  [0.968, 0.986]   0.995
+plantdoc_field            710   0.345     0.242  [0.216, 0.267]   0.530
+plantdoc_official_test     68   0.353     0.267  [0.168, 0.355]   0.485
+domain gap (PV test - PlantDoc field macro-F1): 0.736
+inference: 10.7 ms/image on cuda

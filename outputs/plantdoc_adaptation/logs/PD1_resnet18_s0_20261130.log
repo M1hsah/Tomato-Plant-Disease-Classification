@@ -1,0 +1,29 @@
+
+=== PD1_resnet18_aug-standard_cap-None_s0  (device: cuda)
+train: 513 images  bacterial_spot=77, early_blight=58, late_blight=77, leaf_mold=67, septoria_leaf_spot=103, mosaic_virus=34, yellow_leaf_curl_virus=53, healthy=44
+val: 129 images  bacterial_spot=20, early_blight=14, late_blight=19, leaf_mold=17, septoria_leaf_spot=26, mosaic_virus=9, yellow_leaf_curl_virus=13, healthy=11
+model: resnet18, 11,180,616 parameters
+epoch  1  finetune  loss 3.699  train acc 0.331  val acc 0.333  val macro-F1 0.325  *
+epoch  2  finetune  loss 2.935  train acc 0.392  val acc 0.357  val macro-F1 0.341  *
+epoch  3  finetune  loss 2.322  train acc 0.450  val acc 0.395  val macro-F1 0.371  *
+epoch  4  finetune  loss 2.240  train acc 0.435  val acc 0.380  val macro-F1 0.381  *
+epoch  5  finetune  loss 2.117  train acc 0.466  val acc 0.388  val macro-F1 0.372
+epoch  6  finetune  loss 1.904  train acc 0.470  val acc 0.395  val macro-F1 0.390  *
+epoch  7  finetune  loss 1.766  train acc 0.491  val acc 0.403  val macro-F1 0.385
+epoch  8  finetune  loss 1.700  train acc 0.493  val acc 0.434  val macro-F1 0.429  *
+epoch  9  finetune  loss 1.598  train acc 0.501  val acc 0.426  val macro-F1 0.427
+epoch 10  finetune  loss 1.502  train acc 0.548  val acc 0.434  val macro-F1 0.428
+epoch 11  finetune  loss 1.343  train acc 0.567  val acc 0.450  val macro-F1 0.437  *
+epoch 12  finetune  loss 1.399  train acc 0.526  val acc 0.434  val macro-F1 0.420
+epoch 13  finetune  loss 1.354  train acc 0.559  val acc 0.403  val macro-F1 0.406
+epoch 14  finetune  loss 1.336  train acc 0.563  val acc 0.450  val macro-F1 0.440  *
+epoch 15  finetune  loss 1.311  train acc 0.554  val acc 0.442  val macro-F1 0.432
+epoch 16  finetune  loss 1.306  train acc 0.546  val acc 0.411  val macro-F1 0.403
+epoch 17  finetune  loss 1.255  train acc 0.571  val acc 0.434  val macro-F1 0.423
+epoch 18  finetune  loss 1.315  train acc 0.563  val acc 0.434  val macro-F1 0.424
+early stopping: no val improvement for 4 fine-tuning epochs
+best epoch 14 (val macro-F1 0.440), trained in 526s
+
+eval set                    n     acc  macro-F1          95% CI   top-2
+plantdoc_official_test     68   0.529     0.531  [0.404, 0.637]   0.706
+inference: 9.2 ms/image on cuda
