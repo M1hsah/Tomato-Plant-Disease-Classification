@@ -1,0 +1,85 @@
+{
+  "original_manifest_sha256": "a50f8d98145147b6f90bb47a186620c27b65fbd37c3ba9b085064635dcbadaf8",
+  "derived_manifest_sha256": "e611b005fd64f706bcc176d29d3ebb78db5bf583e61a611dee82ba2db081d171",
+  "previous_results_sha256": "68a5f80026abc942a1317fd8f2807e16fd04bbb049c9620b1b4b2b200281dde0",
+  "initial_checkpoint_sha256": "20fe9595c1e7714cdb390c2a2b9443a10cf4c03575ec4ee7b4d41e7f0e07c8ab",
+  "initial_checkpoint": "outputs/checkpoints/E3_resnet18_aug-standard_cap-250_s0.pt",
+  "initial_epoch": 19,
+  "split_seed": 42,
+  "train_seed": 0,
+  "n_train": 513,
+  "n_val": 129,
+  "n_test": 68,
+  "initial_official_test_metrics": {
+    "accuracy": 0.38235294117647056,
+    "macro_f1": 0.3013670357420357,
+    "macro_f1_ci_low": 0.19708802839317544,
+    "macro_f1_ci_high": 0.3946493947229241,
+    "weighted_f1": 0.3148881347410759,
+    "top2_acc": 0.5,
+    "n_images": 68,
+    "per_class": {
+      "bacterial_spot": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 8.0
+      },
+      "early_blight": {
+        "precision": 0.25925925925925924,
+        "recall": 0.7777777777777778,
+        "f1-score": 0.3888888888888889,
+        "support": 9.0
+      },
+      "late_blight": {
+        "precision": 0.4375,
+        "recall": 0.7,
+        "f1-score": 0.5384615384615384,
+        "support": 10.0
+      },
+      "leaf_mold": {
+        "precision": 0.5,
+        "recall": 0.16666666666666666,
+        "f1-score": 0.25,
+        "support": 6.0
+      },
+      "septoria_leaf_spot": {
+        "precision": 0.6363636363636364,
+        "recall": 0.6363636363636364,
+        "f1-score": 0.6363636363636364,
+        "support": 11.0
+      },
+      "mosaic_virus": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 10.0
+      },
+      "yellow_leaf_curl_virus": {
+        "precision": 0.3,
+        "recall": 0.5,
+        "f1-score": 0.375,
+        "support": 6.0
+      },
+      "healthy": {
+        "precision": 1.0,
+        "recall": 0.125,
+        "f1-score": 0.2222222222222222,
+        "support": 8.0
+      },
+      "accuracy": 0.38235294117647056,
+      "macro avg": {
+        "precision": 0.391640361952862,
+        "recall": 0.3632260101010101,
+        "f1-score": 0.3013670357420357,
+        "support": 68.0
+      },
+      "weighted avg": {
+        "precision": 0.389828431372549,
+        "recall": 0.38235294117647056,
+        "f1-score": 0.3148881347410759,
+        "support": 68.0
+      }
+    }
+  }
+}

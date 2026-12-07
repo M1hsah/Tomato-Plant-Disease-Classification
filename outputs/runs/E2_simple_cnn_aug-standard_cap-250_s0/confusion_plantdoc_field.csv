@@ -1,0 +1,9 @@
+,bacterial_spot,early_blight,late_blight,leaf_mold,septoria_leaf_spot,mosaic_virus,yellow_leaf_curl_virus,healthy
+bacterial_spot,21,30,18,3,1,0,29,3
+early_blight,8,31,18,2,3,0,17,2
+late_blight,10,24,33,7,3,0,27,2
+leaf_mold,7,21,25,2,7,0,26,2
+septoria_leaf_spot,41,52,9,5,5,0,26,2
+mosaic_virus,1,19,8,1,0,0,23,1
+yellow_leaf_curl_virus,1,31,3,0,0,0,37,0
+healthy,14,18,13,0,0,0,15,3
