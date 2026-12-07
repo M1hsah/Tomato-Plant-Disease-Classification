@@ -1,2 +1,3 @@
 run_name,experiment,model,aug,cap,seed,eval_set,accuracy,macro_f1,macro_f1_ci_low,macro_f1_ci_high,weighted_f1,top2_acc,n_images,params,train_time_s,timestamp
 PD1_resnet18_aug-standard_cap-None_s0,PD1,resnet18,standard,,0,plantdoc_official_test,0.5294117647058824,0.5314674908424908,0.40412728689654,0.6365383237924356,0.5502956386174379,0.7058823529411765,68,11180616,526.0,2026-11-30T19:24:49
+PD2_efficientnet_b0_aug-standard_cap-None_s0,PD2,efficientnet_b0,standard,,0,plantdoc_official_test,0.47058823529411764,0.47173141186299083,0.33938415628932733,0.5681430717619975,0.4658115877930119,0.6323529411764706,68,4017796,381.9,2026-12-07T12:17:06

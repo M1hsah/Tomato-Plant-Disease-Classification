@@ -1,0 +1,76 @@
+{
+  "plantdoc_official_test": {
+    "accuracy": 0.47058823529411764,
+    "macro_f1": 0.47173141186299083,
+    "macro_f1_ci_low": 0.33938415628932733,
+    "macro_f1_ci_high": 0.5681430717619975,
+    "weighted_f1": 0.4658115877930119,
+    "top2_acc": 0.6323529411764706,
+    "n_images": 68,
+    "per_class": {
+      "bacterial_spot": {
+        "precision": 0.2727272727272727,
+        "recall": 0.375,
+        "f1-score": 0.3157894736842105,
+        "support": 8.0
+      },
+      "early_blight": {
+        "precision": 0.4166666666666667,
+        "recall": 0.5555555555555556,
+        "f1-score": 0.47619047619047616,
+        "support": 9.0
+      },
+      "late_blight": {
+        "precision": 0.5555555555555556,
+        "recall": 0.5,
+        "f1-score": 0.5263157894736842,
+        "support": 10.0
+      },
+      "leaf_mold": {
+        "precision": 0.75,
+        "recall": 0.5,
+        "f1-score": 0.6,
+        "support": 6.0
+      },
+      "septoria_leaf_spot": {
+        "precision": 0.8571428571428571,
+        "recall": 0.5454545454545454,
+        "f1-score": 0.6666666666666666,
+        "support": 11.0
+      },
+      "mosaic_virus": {
+        "precision": 0.2,
+        "recall": 0.1,
+        "f1-score": 0.13333333333333333,
+        "support": 10.0
+      },
+      "yellow_leaf_curl_virus": {
+        "precision": 0.4166666666666667,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.5555555555555556,
+        "support": 6.0
+      },
+      "healthy": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1-score": 0.5,
+        "support": 8.0
+      },
+      "accuracy": 0.47058823529411764,
+      "macro avg": {
+        "precision": 0.49609487734487734,
+        "recall": 0.48866792929292935,
+        "f1-score": 0.47173141186299083,
+        "support": 68.0
+      },
+      "weighted avg": {
+        "precision": 0.49876389949919364,
+        "recall": 0.47058823529411764,
+        "f1-score": 0.4658115877930119,
+        "support": 68.0
+      }
+    }
+  },
+  "inference_ms_per_image": 9.79732003999743,
+  "device": "cuda"
+}

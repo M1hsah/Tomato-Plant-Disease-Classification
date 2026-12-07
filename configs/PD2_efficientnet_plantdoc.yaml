@@ -1,0 +1,24 @@
+# Continue the PV standard-augmentation checkpoint on PlantDoc.
+experiment: PD2
+model: efficientnet_b0
+train_source: plantdoc
+init_checkpoint: outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt
+pretrained: false
+eval_sets: [plantdoc_official_test]
+aug: standard
+cap: null
+seeds: [0]
+
+epochs: 20
+warmup_epochs: 0
+batch_size: 16
+lr: 0.0001
+backbone_lr: 0.00001
+weight_decay: 0.0001
+patience: 4
+num_workers: 0
+n_bootstrap: 1000
+
+data_dir: data/raw
+manifest: data/manifest_plantdoc.csv
+output_dir: outputs/plantdoc_adaptation

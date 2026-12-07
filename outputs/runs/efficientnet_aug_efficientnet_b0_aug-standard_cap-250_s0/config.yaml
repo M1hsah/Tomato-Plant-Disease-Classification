@@ -1,0 +1,27 @@
+experiment: efficientnet_aug
+model: efficientnet_b0
+aug: standard
+cap: 250
+seeds:
+- 0
+- 1
+- 2
+epochs: 20
+batch_size: 32
+lr: 0.0001
+weight_decay: 0.0001
+patience: 4
+num_workers: 4
+n_bootstrap: 1000
+data_dir: data/raw
+manifest: data/manifest.csv
+output_dir: outputs
+seed: 0
+run_name: efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0
+debug: false
+checkpoint: outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt
+best_epoch: 17
+best_val_macro_f1: 0.9701353402210802
+params: 4017796
+train_time_s: 398.8
+n_train: 2012

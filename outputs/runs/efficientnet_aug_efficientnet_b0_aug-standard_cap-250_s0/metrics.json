@@ -1,0 +1,221 @@
+{
+  "plantvillage_test": {
+    "accuracy": 0.9874005305039788,
+    "macro_f1": 0.9831512968225573,
+    "macro_f1_ci_low": 0.9761194110710553,
+    "macro_f1_ci_high": 0.9899418723696067,
+    "weighted_f1": 0.9874779784273983,
+    "top2_acc": 0.9986737400530504,
+    "n_images": 1508,
+    "per_class": {
+      "bacterial_spot": {
+        "precision": 0.9952380952380953,
+        "recall": 0.9858490566037735,
+        "f1-score": 0.990521327014218,
+        "support": 212.0
+      },
+      "early_blight": {
+        "precision": 0.9134615384615384,
+        "recall": 0.95,
+        "f1-score": 0.9313725490196079,
+        "support": 100.0
+      },
+      "late_blight": {
+        "precision": 0.96875,
+        "recall": 0.9738219895287958,
+        "f1-score": 0.9712793733681462,
+        "support": 191.0
+      },
+      "leaf_mold": {
+        "precision": 1.0,
+        "recall": 0.9895833333333334,
+        "f1-score": 0.9947643979057592,
+        "support": 96.0
+      },
+      "septoria_leaf_spot": {
+        "precision": 0.9828571428571429,
+        "recall": 0.9717514124293786,
+        "f1-score": 0.9772727272727273,
+        "support": 177.0
+      },
+      "mosaic_virus": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 38.0
+      },
+      "yellow_leaf_curl_virus": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 535.0
+      },
+      "healthy": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 159.0
+      },
+      "accuracy": 0.9874005305039788,
+      "macro avg": {
+        "precision": 0.9825383470695971,
+        "recall": 0.9838757239869101,
+        "f1-score": 0.9831512968225573,
+        "support": 1508.0
+      },
+      "weighted avg": {
+        "precision": 0.9876217468981062,
+        "recall": 0.9874005305039788,
+        "f1-score": 0.9874779784273983,
+        "support": 1508.0
+      }
+    }
+  },
+  "plantdoc_field": {
+    "accuracy": 0.3591549295774648,
+    "macro_f1": 0.2937773134790296,
+    "macro_f1_ci_low": 0.26257704390031056,
+    "macro_f1_ci_high": 0.3203557930273629,
+    "weighted_f1": 0.31754929410094096,
+    "top2_acc": 0.6056338028169014,
+    "n_images": 710,
+    "per_class": {
+      "bacterial_spot": {
+        "precision": 0.25,
+        "recall": 0.047619047619047616,
+        "f1-score": 0.08,
+        "support": 105.0
+      },
+      "early_blight": {
+        "precision": 0.19391634980988592,
+        "recall": 0.6296296296296297,
+        "f1-score": 0.29651162790697677,
+        "support": 81.0
+      },
+      "late_blight": {
+        "precision": 0.3611111111111111,
+        "recall": 0.6132075471698113,
+        "f1-score": 0.45454545454545453,
+        "support": 106.0
+      },
+      "leaf_mold": {
+        "precision": 0.5238095238095238,
+        "recall": 0.12222222222222222,
+        "f1-score": 0.1981981981981982,
+        "support": 90.0
+      },
+      "septoria_leaf_spot": {
+        "precision": 0.48951048951048953,
+        "recall": 0.5,
+        "f1-score": 0.49469964664310956,
+        "support": 140.0
+      },
+      "mosaic_virus": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 53.0
+      },
+      "yellow_leaf_curl_virus": {
+        "precision": 0.6301369863013698,
+        "recall": 0.6388888888888888,
+        "f1-score": 0.6344827586206897,
+        "support": 72.0
+      },
+      "healthy": {
+        "precision": 0.7,
+        "recall": 0.1111111111111111,
+        "f1-score": 0.1917808219178082,
+        "support": 63.0
+      },
+      "accuracy": 0.3591549295774648,
+      "macro avg": {
+        "precision": 0.3935605575677975,
+        "recall": 0.33283480583008884,
+        "f1-score": 0.2937773134790296,
+        "support": 710.0
+      },
+      "weighted avg": {
+        "precision": 0.40194252225408855,
+        "recall": 0.3591549295774648,
+        "f1-score": 0.31754929410094096,
+        "support": 710.0
+      }
+    }
+  },
+  "plantdoc_official_test": {
+    "accuracy": 0.36764705882352944,
+    "macro_f1": 0.3134878708248274,
+    "macro_f1_ci_low": 0.20023781043517883,
+    "macro_f1_ci_high": 0.405319230865558,
+    "weighted_f1": 0.30899937658249677,
+    "top2_acc": 0.5735294117647058,
+    "n_images": 68,
+    "per_class": {
+      "bacterial_spot": {
+        "precision": 0.6666666666666666,
+        "recall": 0.25,
+        "f1-score": 0.36363636363636365,
+        "support": 8.0
+      },
+      "early_blight": {
+        "precision": 0.2692307692307692,
+        "recall": 0.7777777777777778,
+        "f1-score": 0.4,
+        "support": 9.0
+      },
+      "late_blight": {
+        "precision": 0.2777777777777778,
+        "recall": 0.5,
+        "f1-score": 0.35714285714285715,
+        "support": 10.0
+      },
+      "leaf_mold": {
+        "precision": 0.5,
+        "recall": 0.16666666666666666,
+        "f1-score": 0.25,
+        "support": 6.0
+      },
+      "septoria_leaf_spot": {
+        "precision": 0.5,
+        "recall": 0.5454545454545454,
+        "f1-score": 0.5217391304347826,
+        "support": 11.0
+      },
+      "mosaic_virus": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 10.0
+      },
+      "yellow_leaf_curl_virus": {
+        "precision": 0.5714285714285714,
+        "recall": 0.6666666666666666,
+        "f1-score": 0.6153846153846154,
+        "support": 6.0
+      },
+      "healthy": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 8.0
+      },
+      "accuracy": 0.36764705882352944,
+      "macro avg": {
+        "precision": 0.3481379731379731,
+        "recall": 0.363320707070707,
+        "f1-score": 0.3134878708248274,
+        "support": 68.0
+      },
+      "weighted avg": {
+        "precision": 0.33033469798175685,
+        "recall": 0.36764705882352944,
+        "f1-score": 0.30899937658249677,
+        "support": 68.0
+      }
+    }
+  },
+  "domain_gap": 0.6893739833435277,
+  "inference_ms_per_image": 22.321850740008813,
+  "device": "cuda"
+}

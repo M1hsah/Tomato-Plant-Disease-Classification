@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "published_snapshot_date": "2026-12-04",
+  "published_snapshot_date": "2026-12-07",
   "models": [
     {
       "run_name": "baseline_majority_aug-none_cap-None_s0",
@@ -49,6 +49,30 @@
       "checkpoint": "outputs/plantdoc_adaptation/checkpoints/PD1_resnet18_aug-standard_cap-None_s0.pt",
       "run_dir": "outputs/plantdoc_adaptation/runs/PD1_resnet18_aug-standard_cap-None_s0",
       "best_epoch": 14
+    },
+    {
+      "run_name": "efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0",
+      "model": "efficientnet_b0",
+      "train_source": "plantvillage",
+      "checkpoint": "outputs/checkpoints/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0.pt",
+      "run_dir": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0",
+      "best_epoch": 6
+    },
+    {
+      "run_name": "efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0",
+      "model": "efficientnet_b0",
+      "train_source": "plantvillage",
+      "checkpoint": "outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt",
+      "run_dir": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0",
+      "best_epoch": 17
+    },
+    {
+      "run_name": "PD2_efficientnet_b0_aug-standard_cap-None_s0",
+      "model": "efficientnet_b0",
+      "train_source": "plantdoc",
+      "checkpoint": "outputs/plantdoc_adaptation/checkpoints/PD2_efficientnet_b0_aug-standard_cap-None_s0.pt",
+      "run_dir": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0",
+      "best_epoch": 10
     }
   ],
   "files": [
@@ -78,11 +102,6 @@
       "sha256": "c60c5432fac06abe0e603a860bec06ea6723f1af189b31bd925c4ae26fd10683"
     },
     {
-      "path": "outputs/checkpoints/baseline_majority_aug-none_cap-None_s0.pt",
-      "size_bytes": 1986,
-      "sha256": "82adf8ee0e58a8b4e0eeef86879c02d32dc85cf8f996d97a3c66d00d81a1f3af"
-    },
-    {
       "path": "outputs/checkpoints/E1_simple_cnn_aug-none_cap-250_s0.pt",
       "size_bytes": 1577941,
       "sha256": "dc8386794534c2c7bec1d2989fc82af3bddb69e37e3ad13563e5d9f436e7af08"
@@ -103,6 +122,21 @@
       "sha256": "20fe9595c1e7714cdb390c2a2b9443a10cf4c03575ec4ee7b4d41e7f0e07c8ab"
     },
     {
+      "path": "outputs/checkpoints/baseline_majority_aug-none_cap-None_s0.pt",
+      "size_bytes": 1986,
+      "sha256": "82adf8ee0e58a8b4e0eeef86879c02d32dc85cf8f996d97a3c66d00d81a1f3af"
+    },
+    {
+      "path": "outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt",
+      "size_bytes": 16389565,
+      "sha256": "7e93e558dcd2f32934d1c30a9dcedba72e9f717fa38dbd2c7c0a3bc4a7fcc714"
+    },
+    {
+      "path": "outputs/checkpoints/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0.pt",
+      "size_bytes": 16389199,
+      "sha256": "21a17117d32f7a27f434353528aad8dd06162d304bdc04f0f26491ac4656caae"
+    },
+    {
       "path": "outputs/logs/E3_resnet18_none_s0_20261130.log",
       "size_bytes": 1962,
       "sha256": "4514532087b85f8cf7c3292291fa78aec5cdc0eb338706b3b6197b747cd6c2dc"
@@ -116,6 +150,11 @@
       "path": "outputs/plantdoc_adaptation/checkpoints/PD1_resnet18_aug-standard_cap-None_s0.pt",
       "size_bytes": 44805835,
       "sha256": "1afe7f69b44b263a1ab37864784eadff689c720873f7524dc4d5b2bee38e25bf"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/checkpoints/PD2_efficientnet_b0_aug-standard_cap-None_s0.pt",
+      "size_bytes": 16384725,
+      "sha256": "02afb0fccce2b3dba44a8b2f66a36a05df882bcbb6536f5bf9651fc5a04f9bef"
     },
     {
       "path": "outputs/plantdoc_adaptation/compare_results.py",
@@ -149,8 +188,8 @@
     },
     {
       "path": "outputs/plantdoc_adaptation/results.csv",
-      "size_bytes": 397,
-      "sha256": "336ab799ebae3e61cbe048f8ec1c99133c5520524aab910126c99add9de86bea"
+      "size_bytes": 649,
+      "sha256": "abfb4813c69260d9d6a80a4ab165777ae2d0114398b734ff4ebf763cfa79f7e9"
     },
     {
       "path": "outputs/plantdoc_adaptation/runs/PD1_resnet18_aug-standard_cap-None_s0/config.yaml",
@@ -183,69 +222,39 @@
       "sha256": "b9c1655edacf3ff28da19d69e4ea6e60d50b3c6821aa1b52a30385c53fd76ef8"
     },
     {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/config.yaml",
+      "size_bytes": 1108,
+      "sha256": "273faa76dbab5f6320d82345c4b33f04aef2bea63c224b7378036c4dbaf6a321"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/confusion_plantdoc_official_test.csv",
+      "size_bytes": 355,
+      "sha256": "a8025913ffa1b2a2c8bda04310093f05f10bffbfd374f4609c863108ba1c7968"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/confusion_plantdoc_official_test.png",
+      "size_bytes": 57290,
+      "sha256": "2e4d4c2443241528978297786bff400e86b8c4e090567c9a8f837dbd59be03e5"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/history.csv",
+      "size_bytes": 1453,
+      "sha256": "90153db413ce3ef79aa7443df7b0716cfc9b0d02b0a3c1be7bd8ebd4ec085d87"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/metrics.json",
+      "size_bytes": 2044,
+      "sha256": "c49e5c3d469300a081074c21b422cfb13daddc26fb853254db682e81dd30e6e6"
+    },
+    {
+      "path": "outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/report_plantdoc_official_test.txt",
+      "size_bytes": 770,
+      "sha256": "955884fb9c7da7e0b89c3f88425bf230a48b60d33027236a0688c53615f1dcb8"
+    },
+    {
       "path": "outputs/results.csv",
-      "size_bytes": 3688,
-      "sha256": "68a5f80026abc942a1317fd8f2807e16fd04bbb049c9620b1b4b2b200281dde0"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/config.yaml",
-      "size_bytes": 477,
-      "sha256": "0ecaf17632f1dcf51da1e5d01d361ace1ffb1ffd69ff1236e02615e6864c4622"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_field.csv",
-      "size_bytes": 366,
-      "sha256": "37e55124bf13f239c1217965de6890820847b98da60a38894c517ab29528389d"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_field.png",
-      "size_bytes": 57039,
-      "sha256": "097b573235867cc6e10e4aab5f7551f20e8136ed641cf6866cd7ac856386065b"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_official_test.csv",
-      "size_bytes": 358,
-      "sha256": "84913f8ca9507d50a972d5495daabc2dcbb9f02a1f8e3c2b7d79f8b6fa171a32"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_official_test.png",
-      "size_bytes": 55839,
-      "sha256": "a88ab410596dcd2074025ea873778d136354ca3a324ed066f284e2d568078396"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantvillage_test.csv",
-      "size_bytes": 369,
-      "sha256": "6664686b0a269038f916a024cb77c98b56b0ff51545dfa02143ed183d48f3f19"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantvillage_test.png",
-      "size_bytes": 56631,
-      "sha256": "53bf300abf897fa138223a0b4c07cda5211ac87ce2cc76ee6940c4171c48a22d"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/history.csv",
-      "size_bytes": 1,
-      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/metrics.json",
-      "size_bytes": 5480,
-      "sha256": "a0acb00046b795af7a849692fe127a6b70d3a06349b8a9037f1151baa73195b9"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantdoc_field.txt",
-      "size_bytes": 770,
-      "sha256": "8d68401acae07e8d6064004f9f54811e15d416fc9c1bb3674f7eb12f275d67d6"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantdoc_official_test.txt",
-      "size_bytes": 770,
-      "sha256": "1a35d5944d0e051d1b3dfd1dc2e2996ed5dd5e3759d3041f5b3254bc7fd3a562"
-    },
-    {
-      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantvillage_test.txt",
-      "size_bytes": 770,
-      "sha256": "56551befc222c84160976d2d010d6cbdd6d871af706085f86cdac095894d6cd5"
+      "size_bytes": 5274,
+      "sha256": "9f73e55526c3b3f2adf14521ddeeacab62dabce0c900149d1ae9a1d282fe0449"
     },
     {
       "path": "outputs/runs/E1_simple_cnn_aug-none_cap-250_s0/config.yaml",
@@ -486,6 +495,186 @@
       "path": "outputs/runs/E3_resnet18_aug-standard_cap-250_s0/report_plantvillage_test.txt",
       "size_bytes": 784,
       "sha256": "a5402d581e50a4ff8bb37f265530276cf7952d37c8d856e1b8819c2be51d1a00"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/config.yaml",
+      "size_bytes": 477,
+      "sha256": "0ecaf17632f1dcf51da1e5d01d361ace1ffb1ffd69ff1236e02615e6864c4622"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_field.csv",
+      "size_bytes": 366,
+      "sha256": "37e55124bf13f239c1217965de6890820847b98da60a38894c517ab29528389d"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_field.png",
+      "size_bytes": 57039,
+      "sha256": "097b573235867cc6e10e4aab5f7551f20e8136ed641cf6866cd7ac856386065b"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_official_test.csv",
+      "size_bytes": 358,
+      "sha256": "84913f8ca9507d50a972d5495daabc2dcbb9f02a1f8e3c2b7d79f8b6fa171a32"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantdoc_official_test.png",
+      "size_bytes": 55839,
+      "sha256": "a88ab410596dcd2074025ea873778d136354ca3a324ed066f284e2d568078396"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantvillage_test.csv",
+      "size_bytes": 369,
+      "sha256": "6664686b0a269038f916a024cb77c98b56b0ff51545dfa02143ed183d48f3f19"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/confusion_plantvillage_test.png",
+      "size_bytes": 56631,
+      "sha256": "53bf300abf897fa138223a0b4c07cda5211ac87ce2cc76ee6940c4171c48a22d"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/history.csv",
+      "size_bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/metrics.json",
+      "size_bytes": 5480,
+      "sha256": "a0acb00046b795af7a849692fe127a6b70d3a06349b8a9037f1151baa73195b9"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantdoc_field.txt",
+      "size_bytes": 770,
+      "sha256": "8d68401acae07e8d6064004f9f54811e15d416fc9c1bb3674f7eb12f275d67d6"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantdoc_official_test.txt",
+      "size_bytes": 770,
+      "sha256": "1a35d5944d0e051d1b3dfd1dc2e2996ed5dd5e3759d3041f5b3254bc7fd3a562"
+    },
+    {
+      "path": "outputs/runs/baseline_majority_aug-none_cap-None_s0/report_plantvillage_test.txt",
+      "size_bytes": 770,
+      "sha256": "56551befc222c84160976d2d010d6cbdd6d871af706085f86cdac095894d6cd5"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/config.yaml",
+      "size_bytes": 547,
+      "sha256": "48c0f777cbea28c9700124454a7f1f160df3c8f0f395ab943b1f3cb6cd4df4f0"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantdoc_field.csv",
+      "size_bytes": 376,
+      "sha256": "42b582390c81caa976a470f109318188753364503e05571cf699085c551d96df"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantdoc_field.png",
+      "size_bytes": 59246,
+      "sha256": "da86151fde36a47ad29b1815d2bb3fc4570ec734645e946fecc5a76951cc602d"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantdoc_official_test.csv",
+      "size_bytes": 355,
+      "sha256": "91f37db337955f406713cab05635c2135eade1e9cc2b3fa5064b17e948c943c7"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantdoc_official_test.png",
+      "size_bytes": 55993,
+      "sha256": "8a252eab3b4892936db360275df8b4363510fe6493a4ba3b8b7bda674f372565"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantvillage_test.csv",
+      "size_bytes": 368,
+      "sha256": "73e6c9bb4dc6adf13248c2a77c52123a1c1c4e92ce917ff79002b4e5ca1a78a2"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/confusion_plantvillage_test.png",
+      "size_bytes": 58344,
+      "sha256": "55ac9d5fa5060e8b2b10dd89bfb072829d8a0bf47dd1531af960904b5662473b"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/history.csv",
+      "size_bytes": 2053,
+      "sha256": "13607a45fcc252dd400fed9e25aa39c69562bf53dcd88de97d0f4ec82036752b"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/metrics.json",
+      "size_bytes": 6021,
+      "sha256": "031abec3747e702740df349f916deec1c8e016654deb302b67dd6b34e23af888"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/report_plantdoc_field.txt",
+      "size_bytes": 770,
+      "sha256": "b059bcba213bf0c9cbd3b81f1348bbb4d24381304c7245e5e92373b1d158e148"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/report_plantdoc_official_test.txt",
+      "size_bytes": 770,
+      "sha256": "7a9636e0f528eceef2702ebe2c9893ffdf092276c0af794c5057f6d10b318926"
+    },
+    {
+      "path": "outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/report_plantvillage_test.txt",
+      "size_bytes": 770,
+      "sha256": "bbffaf84dd5ba2f75f057b06276aff42311f2d79bcbadc920773fe7270a56583"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/config.yaml",
+      "size_bytes": 543,
+      "sha256": "677da175d66499ca0963b1bf3d44b4233eb7d024b7d7af49908a187ca06090e2"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantdoc_field.csv",
+      "size_bytes": 376,
+      "sha256": "bb7ba257f65cc1ad951f8a8be6865fe8f2a690f862b69abd46227ed2d73ed07c"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantdoc_field.png",
+      "size_bytes": 58258,
+      "sha256": "52ff9709892d45e81f97c30d35d868c1ab8358dbeba5b5f0ada6bcb06e0d8941"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantdoc_official_test.csv",
+      "size_bytes": 355,
+      "sha256": "559aac8162027241865a456c07b93c295233e9016bb0b2ec49b4ccaf7c9e421e"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantdoc_official_test.png",
+      "size_bytes": 55244,
+      "sha256": "5bc8d61d42d0ef2f024dea89367166f1cbd26385ab2e5a0ef74dd2d5fc836314"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantvillage_test.csv",
+      "size_bytes": 368,
+      "sha256": "60e498d1332a65f3c56bad5249e26aad2de7f40c87835b9e2b95539d5a933acc"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/confusion_plantvillage_test.png",
+      "size_bytes": 56933,
+      "sha256": "4ba29155c23618fb8a5ee86b18d26dec8bc703799e1452654dbe5b8695c8bd93"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/history.csv",
+      "size_bytes": 1045,
+      "sha256": "0e5730cb85b8d38c130789b04c2247a321e5cdc61e1e46749a9d7e5d66f3b6dd"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/metrics.json",
+      "size_bytes": 6148,
+      "sha256": "327b442aca3d0f6447319f5103c711992f8fde991b96fb43a41e626e55066f4f"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/report_plantdoc_field.txt",
+      "size_bytes": 770,
+      "sha256": "f66b67b14a7b237b8a3480eb425e1460425da3c227bf6e925cdee7c8984c5500"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/report_plantdoc_official_test.txt",
+      "size_bytes": 770,
+      "sha256": "7d204e9ab7840f22c9c3bd41354f78529daca148f55e73243b5e7f51092a89de"
+    },
+    {
+      "path": "outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/report_plantvillage_test.txt",
+      "size_bytes": 770,
+      "sha256": "2aff81d1b321ff96b50d7c4aa5bfc6c291b77508278bd2a254b56a9b16dbb259"
     }
   ]
 }

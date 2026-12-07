@@ -61,3 +61,14 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# EfficientNet-B0 formal seed-0 experiments
+!outputs/checkpoints/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0.pt
+!outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt
+
+!outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/
+!outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/
+
+# EfficientNet-B0 PlantDoc adaptation
+!outputs/plantdoc_adaptation/checkpoints/PD2_efficientnet_b0_aug-standard_cap-None_s0.pt
+!outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/

@@ -467,7 +467,24 @@ def fit_network(model, cfg, train_df, train_loader, val_loader, ckpt_path, devic
     if cfg["model"] == "resnet18":
         return fit_resnet18(model, cfg, train_df, train_loader, val_loader, ckpt_path, device, epochs)
     criterion = make_criterion(train_df, cfg["cap"], device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+
+    if cfg["model"] == "efficientnet_b0" and cfg.get("train_source") == "plantdoc":
+        optimizer = torch.optim.AdamW(
+            [
+                {"params": model.features.parameters(),
+                "lr": cfg["backbone_lr"]},
+                {"params": model.classifier.parameters(),
+                "lr": cfg["lr"]}
+            ],
+            weight_decay=cfg["weight_decay"]
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            model.parameters(),
+            lr=cfg["lr"],
+            weight_decay=cfg["weight_decay"]
+        )
+
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
 
