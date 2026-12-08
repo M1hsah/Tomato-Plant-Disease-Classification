@@ -1,0 +1,33 @@
+
+=== E3_resnet18_aug-standard_cap-250_s0  (device: cuda)
+train: 2012 images  bacterial_spot=252, early_blight=252, late_blight=250, leaf_mold=252, septoria_leaf_spot=253, mosaic_virus=250, yellow_leaf_curl_virus=253, healthy=250
+val: 1508 images  bacterial_spot=212, early_blight=100, late_blight=191, leaf_mold=96, septoria_leaf_spot=177, mosaic_virus=37, yellow_leaf_curl_virus=536, healthy=159
+model: resnet18, 11,180,616 parameters
+epoch  1  head      loss 1.634  train acc 0.469  val acc 0.685  val macro-F1 0.623  *
+epoch  2  head      loss 1.037  train acc 0.728  val acc 0.783  val macro-F1 0.715  *
+epoch  3  head      loss 0.844  train acc 0.768  val acc 0.802  val macro-F1 0.730  *
+epoch  4  finetune  loss 0.510  train acc 0.829  val acc 0.919  val macro-F1 0.877  *
+epoch  5  finetune  loss 0.213  train acc 0.929  val acc 0.923  val macro-F1 0.909  *
+epoch  6  finetune  loss 0.140  train acc 0.949  val acc 0.928  val macro-F1 0.912  *
+epoch  7  finetune  loss 0.128  train acc 0.960  val acc 0.958  val macro-F1 0.950  *
+epoch  8  finetune  loss 0.085  train acc 0.975  val acc 0.955  val macro-F1 0.945
+epoch  9  finetune  loss 0.065  train acc 0.979  val acc 0.946  val macro-F1 0.932
+epoch 10  finetune  loss 0.064  train acc 0.977  val acc 0.963  val macro-F1 0.957  *
+epoch 11  finetune  loss 0.055  train acc 0.983  val acc 0.972  val macro-F1 0.959  *
+epoch 12  finetune  loss 0.045  train acc 0.984  val acc 0.968  val macro-F1 0.963  *
+epoch 13  finetune  loss 0.040  train acc 0.989  val acc 0.975  val macro-F1 0.967  *
+epoch 14  finetune  loss 0.035  train acc 0.990  val acc 0.969  val macro-F1 0.961
+epoch 15  finetune  loss 0.026  train acc 0.992  val acc 0.976  val macro-F1 0.970  *
+epoch 16  finetune  loss 0.027  train acc 0.991  val acc 0.975  val macro-F1 0.970
+epoch 17  finetune  loss 0.027  train acc 0.993  val acc 0.973  val macro-F1 0.967
+epoch 18  finetune  loss 0.018  train acc 0.994  val acc 0.973  val macro-F1 0.968
+epoch 19  finetune  loss 0.019  train acc 0.994  val acc 0.977  val macro-F1 0.972  *
+epoch 20  finetune  loss 0.020  train acc 0.993  val acc 0.975  val macro-F1 0.969
+best epoch 19 (val macro-F1 0.972), trained in 2555s
+
+eval set                    n     acc  macro-F1          95% CI   top-2
+plantvillage_test        1508   0.984     0.980  [0.972, 0.988]   0.998
+plantdoc_field            710   0.342     0.256  [0.227, 0.280]   0.530
+plantdoc_official_test     68   0.382     0.301  [0.197, 0.395]   0.500
+domain gap (PV test - PlantDoc field macro-F1): 0.724
+inference: 3.8 ms/image on cuda

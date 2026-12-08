@@ -1,8 +1,54 @@
-# Datasets, checkpoints and run outputs are large and must never be committed.
-data/
-outputs/
+# Raw datasets and new/generated runs stay local. The exact published seed-0
+# manifests, formal checkpoints and results below are intentionally shared.
+data/*
+!data/manifest.csv
+!data/manifest_plantdoc.csv
+outputs/*
 *.pt
 *.pth
+
+!outputs/results.csv
+!outputs/checkpoints/
+outputs/checkpoints/*
+!outputs/checkpoints/baseline_majority_aug-none_cap-None_s0.pt
+!outputs/checkpoints/E1_simple_cnn_aug-none_cap-250_s0.pt
+!outputs/checkpoints/E2_simple_cnn_aug-standard_cap-250_s0.pt
+!outputs/checkpoints/E3_resnet18_aug-none_cap-250_s0.pt
+!outputs/checkpoints/E3_resnet18_aug-standard_cap-250_s0.pt
+!outputs/runs/
+outputs/runs/*
+!outputs/runs/baseline_majority_aug-none_cap-None_s0/
+!outputs/runs/E1_simple_cnn_aug-none_cap-250_s0/
+!outputs/runs/E2_simple_cnn_aug-standard_cap-250_s0/
+!outputs/runs/E3_resnet18_aug-none_cap-250_s0/
+!outputs/runs/E3_resnet18_aug-standard_cap-250_s0/
+!outputs/logs/
+outputs/logs/*
+!outputs/logs/E3_resnet18_none_s0_20261130.log
+!outputs/logs/E3_resnet18_standard_s0_20261130.log
+!outputs/analysis/
+outputs/analysis/*
+!outputs/analysis/explain_results.py
+!outputs/analysis/resnet18-results.png
+!outputs/analysis/summary.json
+
+!outputs/plantdoc_adaptation/
+outputs/plantdoc_adaptation/*
+!outputs/plantdoc_adaptation/results.csv
+!outputs/plantdoc_adaptation/provenance.json
+!outputs/plantdoc_adaptation/comparison.csv
+!outputs/plantdoc_adaptation/comparison.json
+!outputs/plantdoc_adaptation/per_class_comparison.csv
+!outputs/plantdoc_adaptation/compare_results.py
+!outputs/plantdoc_adaptation/checkpoints/
+outputs/plantdoc_adaptation/checkpoints/*
+!outputs/plantdoc_adaptation/checkpoints/PD1_resnet18_aug-standard_cap-None_s0.pt
+!outputs/plantdoc_adaptation/runs/
+outputs/plantdoc_adaptation/runs/*
+!outputs/plantdoc_adaptation/runs/PD1_resnet18_aug-standard_cap-None_s0/
+!outputs/plantdoc_adaptation/logs/
+outputs/plantdoc_adaptation/logs/*
+!outputs/plantdoc_adaptation/logs/PD1_resnet18_s0_20261130.log
 
 # Python
 __pycache__/
@@ -15,3 +61,14 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# EfficientNet-B0 formal seed-0 experiments
+!outputs/checkpoints/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0.pt
+!outputs/checkpoints/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0.pt
+
+!outputs/runs/efficientnet_no_aug_efficientnet_b0_aug-none_cap-250_s0/
+!outputs/runs/efficientnet_aug_efficientnet_b0_aug-standard_cap-250_s0/
+
+# EfficientNet-B0 PlantDoc adaptation
+!outputs/plantdoc_adaptation/checkpoints/PD2_efficientnet_b0_aug-standard_cap-None_s0.pt
+!outputs/plantdoc_adaptation/runs/PD2_efficientnet_b0_aug-standard_cap-None_s0/

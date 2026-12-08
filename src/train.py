@@ -12,6 +12,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import random
 import time
@@ -32,8 +33,15 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import v2
 
+# EfficientNet
+from torchvision.models import (
+    efficientnet_b0,
+    EfficientNet_B0_Weights
+)
+
 from src.data_paths import resolve_image_path
 from src.prepare import LABELS, NUM_CLASSES
+from src.prepare_plantdoc import validate_plantdoc_splits
 from src.resnet18 import build_resnet18, fit_resnet18
 from src.training import macro_f1, make_criterion, predict, train_one_epoch
 
@@ -41,6 +49,9 @@ from src.training import macro_f1, make_criterion, predict, train_one_epoch
 DEFAULT_CONFIG = {
     "experiment": "E1",
     "model": "simple_cnn",
+    "train_source": "plantvillage",
+    "init_checkpoint": None,
+    "eval_sets": None,     # None keeps the original three PlantVillage-trained eval sets
     "aug": "none",
     "cap": 250,             # max PlantVillage training images per class; null = uncapped
     "seeds": [0, 1, 2],
@@ -159,22 +170,53 @@ def get_transform(aug: str, train: bool) -> v2.Compose:
 # =========================================================================== #
 # Dataset
 # =========================================================================== #
-def get_split(manifest: pd.DataFrame, name: str) -> pd.DataFrame:
-    """Rows of the manifest for one named split.
-
-    PlantVillage train/val are the only data used for fitting and model
-    selection; the PlantDoc sets are test-only (never trained or tuned on).
-    """
+def get_split(manifest: pd.DataFrame, name: str, train_source: str = "plantvillage") -> pd.DataFrame:
+    """Read legacy PV splits or the separately derived PD adaptation splits."""
+    if train_source not in {"plantvillage", "plantdoc"}:
+        raise ValueError(f"Unknown train_source: {train_source}")
+    source = manifest["source"] == train_source
     pv = manifest["source"] == "plantvillage"
-    field = manifest["split"] == "field_test"
+    pd_mask = manifest["source"] == "plantdoc"
+    field = pd_mask & (manifest["split"] == "field_test")
     masks = {
-        "train": pv & (manifest["split"] == "train"),
-        "val": pv & (manifest["split"] == "val"),
+        "train": source & (manifest["split"] == "train"),
+        "val": source & (manifest["split"] == "val"),
         "plantvillage_test": pv & (manifest["split"] == "test"),
         "plantdoc_field": field,
-        "plantdoc_official_test": field & (manifest["orig_split"] == "test"),
+        "plantdoc_official_test": pd_mask & manifest["split"].isin(["field_test", "test"])
+                                 & (manifest["orig_split"] == "test"),
     }
+    if name not in masks:
+        raise ValueError(f"Unknown split: {name}")
     return manifest[masks[name]].reset_index(drop=True)
+
+
+def get_eval_sets(cfg: dict) -> list[str]:
+    """Keep old evaluation defaults; require the held-out protocol for PD training."""
+    names = cfg.get("eval_sets")
+    if names is None:
+        names = EVAL_SETS
+    if not isinstance(names, list) or not names or len(set(names)) != len(names):
+        raise ValueError("eval_sets must be a non-empty list of distinct evaluation sets")
+    if any(name not in EVAL_SETS for name in names):
+        raise ValueError(f"Unknown eval_sets: {names}")
+    if cfg.get("train_source", "plantvillage") == "plantdoc" and names != ["plantdoc_official_test"]:
+        raise ValueError("PlantDoc training must evaluate only plantdoc_official_test; "
+                         "the original 710-image plantdoc_field pool includes training/validation images")
+    return list(names)
+
+
+def validate_run_data(manifest: pd.DataFrame, cfg: dict) -> None:
+    """Check data/source selection before fitting or evaluating a saved run."""
+    source = cfg.get("train_source", "plantvillage")
+    names = get_eval_sets(cfg)
+    if source == "plantdoc":
+        validate_plantdoc_splits(manifest)
+        if cfg.get("cap") is not None:
+            raise ValueError("PlantDoc adaptation uses cap: null and all training images")
+    for name in ["train", "val", *names]:
+        if get_split(manifest, name, source).empty:
+            raise ValueError(f"Empty {name} split for train_source={source}; check the manifest")
 
 
 def cap_per_class(frame: pd.DataFrame, cap: int | None, seed: int) -> pd.DataFrame:
@@ -297,32 +339,81 @@ class MajorityClassifier(nn.Module):
 def build_model(name: str, pretrained: bool = True) -> nn.Module:
     if name == "majority":
         return MajorityClassifier(NUM_CLASSES)
+
     if name == "simple_cnn":
         return SimpleCNN(NUM_CLASSES)
+
     if name == "resnet18":
         return build_resnet18(NUM_CLASSES, pretrained=pretrained)
-    raise ValueError(f"model '{name}' is not implemented (choose majority, simple_cnn, or resnet18)")
+
+    if name == "efficientnet_b0":
+        model = efficientnet_b0(
+            weights=EfficientNet_B0_Weights.DEFAULT if pretrained else None
+        )
+
+        in_features = model.classifier[1].in_features
+        model.classifier[1] = nn.Linear(in_features, NUM_CLASSES)
+
+        return model
+
+    raise ValueError(
+        f"model '{name}' is not implemented "
+        "(choose majority, simple_cnn, resnet18, or efficientnet_b0)"
+    )
+
+
+def initialize_model(cfg: dict) -> tuple[nn.Module, dict]:
+    """Load complete adaptation weights, or follow the original initialization."""
+    path = cfg.get("init_checkpoint")
+
+    if not path:
+        return build_model(
+            cfg["model"],
+            pretrained=cfg.get("pretrained", True)
+        ), {}
+
+    if cfg["model"] not in {"resnet18", "efficientnet_b0"}:
+        raise ValueError(
+            "init_checkpoint is supported for ResNet18 and EfficientNet-B0 only"
+        )
+
+    path = Path(path)
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+
+    if "labels" in checkpoint and checkpoint["labels"] != LABELS:
+        raise ValueError("Initial checkpoint class order differs from the current labels")
+
+    model = build_model(cfg["model"], pretrained=False)
+    model.load_state_dict(checkpoint["model"], strict=True)
+
+    return model, {
+        "init_checkpoint_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "init_checkpoint_epoch": checkpoint.get("epoch")
+    }
 
 
 # =========================================================================== #
 # Training
 # =========================================================================== #
 def train_run(cfg: dict, seed: int, debug: bool = False) -> Path:
-    """Train one model on PlantVillage, select the best epoch on PlantVillage val,
-    save the checkpoint, then evaluate it. Returns the run folder."""
+    """Fit on the configured source, select on its validation set, then evaluate."""
     set_seed(seed)
     device = get_device()
     name = ("debug_" if debug else "") + make_run_name(cfg, seed)
     out = Path(cfg["output_dir"])
     run_dir = out / "runs" / name
     ckpt_path = out / "checkpoints" / f"{name}.pt"
+    manifest = pd.read_csv(cfg["manifest"])
+    validate_run_data(manifest, cfg)
+    if cfg.get("init_checkpoint") and ckpt_path.resolve() == Path(cfg["init_checkpoint"]).resolve():
+        raise ValueError("The training checkpoint must not overwrite the initialization checkpoint")
     run_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"\n=== {name}  (device: {device})")
 
-    manifest = pd.read_csv(cfg["manifest"])
-    train_df = cap_per_class(get_split(manifest, "train"), cfg["cap"], seed)
-    val_df = get_split(manifest, "val")
+    source = cfg.get("train_source", "plantvillage")
+    train_df = cap_per_class(get_split(manifest, "train", source), cfg["cap"], seed)
+    val_df = get_split(manifest, "val", source)
     epochs = cfg["epochs"]
     if debug:  # a few images per class, one epoch: just checks the code runs end to end
         train_df = train_df.groupby("label_idx").head(8)
@@ -334,7 +425,8 @@ def train_run(cfg: dict, seed: int, debug: bool = False) -> Path:
     train_loader = make_loader(train_df, cfg, get_transform(cfg["aug"], train=True), True, seed, device)
     val_loader = make_loader(val_df, cfg, get_transform(cfg["aug"], train=False), False, seed, device)
 
-    model = build_model(cfg["model"], pretrained=cfg["pretrained"]).to(device)
+    model, init_metadata = initialize_model(cfg)
+    model = model.to(device)
     params = count_params(model)
     print(f"model: {cfg['model']}, {params:,} parameters")
 
@@ -344,9 +436,11 @@ def train_run(cfg: dict, seed: int, debug: bool = False) -> Path:
         best_f1, best_epoch, history, train_time = fit_network(
             model, cfg, train_df, train_loader, val_loader, ckpt_path, device, epochs)
 
-    run_cfg = {**cfg, "seed": seed, "run_name": name, "debug": debug, "checkpoint": str(ckpt_path),
+    run_cfg = {**cfg, **init_metadata, "seed": seed, "run_name": name, "debug": debug,
+               "checkpoint": str(ckpt_path), "labels": LABELS,
+               "manifest_sha256": hashlib.sha256(Path(cfg["manifest"]).read_bytes()).hexdigest(),
                "best_epoch": best_epoch, "best_val_macro_f1": best_f1, "params": params,
-               "train_time_s": round(train_time, 1), "n_train": len(train_df)}
+               "train_time_s": round(train_time, 1), "n_train": len(train_df), "n_val": len(val_df)}
     (run_dir / "config.yaml").write_text(yaml.safe_dump(run_cfg, sort_keys=False))
     pd.DataFrame(history).to_csv(run_dir / "history.csv", index=False)
     print(f"best epoch {best_epoch} (val macro-F1 {best_f1:.3f}), trained in {train_time:.0f}s")
@@ -373,12 +467,28 @@ def fit_network(model, cfg, train_df, train_loader, val_loader, ckpt_path, devic
     if cfg["model"] == "resnet18":
         return fit_resnet18(model, cfg, train_df, train_loader, val_loader, ckpt_path, device, epochs)
     criterion = make_criterion(train_df, cfg["cap"], device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+
+    if cfg["model"] == "efficientnet_b0" and cfg.get("train_source") == "plantdoc":
+        optimizer = torch.optim.AdamW(
+            [
+                {"params": model.features.parameters(),
+                "lr": cfg["backbone_lr"]},
+                {"params": model.classifier.parameters(),
+                "lr": cfg["lr"]}
+            ],
+            weight_decay=cfg["weight_decay"]
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            model.parameters(),
+            lr=cfg["lr"],
+            weight_decay=cfg["weight_decay"]
+        )
+
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
 
-    # Early stopping on PlantVillage val macro-F1. PlantDoc is never looked at
-    # here: using it to pick epochs would leak the field test set into training.
+    # Select only on the configured source's validation set, never on its test set.
     best_f1, best_epoch, history = -1.0, 0, []
     start = time.perf_counter()
     for epoch in range(1, epochs + 1):
@@ -408,12 +518,14 @@ def overfit_check(cfg: dict, seed: int, steps: int = 200) -> None:
     set_seed(seed)
     device = get_device()
     manifest = pd.read_csv(cfg["manifest"])
-    batch_df = get_split(manifest, "train").groupby("label_idx").head(4)  # 4 per class = 32
+    validate_run_data(manifest, cfg)
+    batch_df = get_split(manifest, "train", cfg.get("train_source", "plantvillage")).groupby("label_idx").head(4)
     dataset = ManifestDataset(batch_df, cfg["data_dir"], get_transform("none", train=False))
     images = torch.stack([dataset[i][0] for i in range(len(dataset))]).to(device)
     labels = torch.tensor(dataset.labels, device=device)
 
-    model = build_model(cfg["model"], pretrained=cfg["pretrained"]).to(device)
+    model, _ = initialize_model(cfg)
+    model = model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["lr"])
     criterion = nn.CrossEntropyLoss()
     print(f"Overfitting {len(labels)} images with {cfg['model']} on {device}")
@@ -510,18 +622,25 @@ def append_results(rows: list[dict], path: Path) -> None:
 
 
 def evaluate_run(run_dir: Path) -> dict:
-    """Evaluate a saved run on PlantVillage test and both PlantDoc sets."""
+    """Evaluate a saved run using its source-specific held-out protocol."""
     run_dir = Path(run_dir)
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text())
+    manifest_path = Path(cfg["manifest"])
+    if cfg.get("manifest_sha256") and hashlib.sha256(manifest_path.read_bytes()).hexdigest() != cfg["manifest_sha256"]:
+        raise ValueError("The manifest differs from the one used for training")
+    if cfg.get("labels", LABELS) != LABELS:
+        raise ValueError("Saved run class order differs from the current labels")
+    manifest = pd.read_csv(manifest_path)
+    validate_run_data(manifest, cfg)
+    eval_sets = get_eval_sets(cfg)
     device = get_device()
     # A saved checkpoint contains all weights; evaluation must also work offline.
     model = build_model(cfg["model"], pretrained=False).to(device)
     model.load_state_dict(torch.load(cfg["checkpoint"], map_location=device)["model"])
-    manifest = pd.read_csv(cfg["manifest"])
     eval_tf = get_transform(cfg["aug"], train=False)
 
     metrics, rows = {}, []
-    for eval_set in EVAL_SETS:
+    for eval_set in eval_sets:
         frame = get_split(manifest, eval_set)
         if cfg["debug"]:
             frame = frame.groupby("label_idx").head(4)
@@ -543,19 +662,21 @@ def evaluate_run(run_dir: Path) -> dict:
             "timestamp": datetime.now().isoformat(timespec="seconds"),
         })
 
-    # The headline number: how much macro-F1 is lost going from lab to field images.
-    metrics["domain_gap"] = metrics["plantvillage_test"]["macro_f1"] - metrics["plantdoc_field"]["macro_f1"]
+    # The lab-to-field gap belongs only to the original PV-trained protocol.
+    if "plantvillage_test" in metrics and "plantdoc_field" in metrics:
+        metrics["domain_gap"] = metrics["plantvillage_test"]["macro_f1"] - metrics["plantdoc_field"]["macro_f1"]
     metrics["inference_ms_per_image"] = time_inference(model, device)
     metrics["device"] = str(device)
     (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
 
     print(f"\n{'eval set':<24}{'n':>5}{'acc':>8}{'macro-F1':>10}{'95% CI':>16}{'top-2':>8}")
-    for eval_set in EVAL_SETS:
+    for eval_set in eval_sets:
         m = metrics[eval_set]
         print(f"{eval_set:<24}{m['n_images']:>5}{m['accuracy']:>8.3f}{m['macro_f1']:>10.3f}"
               f"{'[' + format(m['macro_f1_ci_low'], '.3f') + ', ' + format(m['macro_f1_ci_high'], '.3f') + ']':>16}"
               f"{m['top2_acc']:>8.3f}")
-    print(f"domain gap (PV test - PlantDoc field macro-F1): {metrics['domain_gap']:.3f}")
+    if "domain_gap" in metrics:
+        print(f"domain gap (PV test - PlantDoc field macro-F1): {metrics['domain_gap']:.3f}")
     print(f"inference: {metrics['inference_ms_per_image']:.1f} ms/image on {device}")
 
     if not cfg["debug"]:  # debug runs use tiny subsets, so keep them out of the results table
